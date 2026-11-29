@@ -1,6 +1,6 @@
-# Paper Console
+# RemoteDeck
 
-一个本地运行的论文 / 文件 / GPU 控制台。打开浏览器即可浏览文件、编辑源码、渲染 Markdown、编译 LaTeX、预览 PDF、做 SyncTeX 双向跳转，以及打开服务器终端。
+**RemoteDeck** 是一个本地运行的远程工作台。打开浏览器即可浏览文件、编辑源码、渲染 Markdown、编译 LaTeX、预览 PDF、做 SyncTeX 双向跳转，以及打开服务器终端。
 
 不需要调用 Claude/Agent，不消耗模型 token。服务端直接读写本机文件。
 
@@ -34,8 +34,8 @@
 ## 快速开始
 
 ```bat
-git clone https://github.com/flyingpetals520/h5-paper-console.git
-cd h5-paper-console
+git clone https://github.com/flyingpetals520/remotedeck.git
+cd remotedeck
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""本地论文/GPU 控制台（Flask，直接读写文件，不调用 agent/模型）。
+"""RemoteDeck — 本地论文/GPU/文件控制台（Flask，直接读写文件，不调用 agent/模型）。
 
 启动:
     python app.py
@@ -1022,7 +1022,7 @@ def main():
     ap.add_argument("--host", default=cfg.get("host", "0.0.0.0"))
     ap.add_argument("--port", type=int, default=int(cfg.get("port", 8787)))
     args = ap.parse_args()
-    print("paper console: http://%s:%s/" % (args.host, args.port))
+    print("RemoteDeck: http://%s:%s/" % (args.host, args.port))
     app.run(host=args.host, port=args.port, threaded=True, use_reloader=False)
 
 
