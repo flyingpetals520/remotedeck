@@ -1,0 +1,5 @@
+* text=auto
+*.bat text eol=crlf
+*.sh text eol=lf
+*.min.js -text
+*.min.css -text

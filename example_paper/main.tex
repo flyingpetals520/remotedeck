@@ -1,0 +1,55 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs}
+\usepackage[hidelinks]{hyperref}
+\title{Paper Console Example}
+\author{Your Name}
+\date{\today}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This example document exercises the editor, LaTeX build, PDF.js preview,
+SyncTeX navigation, and the Markdown preview of the web console.
+\end{abstract}
+
+\section{Overview}
+The console is a local web interface for browsing files, editing text,
+compiling LaTeX, previewing PDFs, and opening terminals.
+
+\section{A formula}
+For a scalar $x$ and a positive weight $w$, consider
+\begin{equation}
+  \mathcal{L}(x,w) = \frac{1}{2} w \left(x-\mu\right)^2 .
+  \label{eq:loss}
+\end{equation}
+The normalised update is
+\begin{equation}
+  x_{t+1} = x_t - \eta\, w\,(x_t-\mu).
+\end{equation}
+
+\section{A table}
+\begin{table}[h]
+  \centering
+  \begin{tabular}{lrr}
+    \toprule
+    Item & Value & Unit \\
+    \midrule
+    Alpha & 1.25 & s \\
+    Beta  & 0.80 & s \\
+    Gamma & 3.10 & s \\
+    \bottomrule
+  \end{tabular}
+  \caption{An example table.}
+  \label{tab:example}
+\end{table}
+
+\section{SyncTeX}
+Compile this document with the built-in build button. The build command uses
+\texttt{-synctex=1}, so both forward search (TeX to PDF) and reverse search
+(PDF to TeX) are available from the web UI.
+
+\section*{Notes}
+Edit this file freely. The source is intentionally small and self-contained.
+
+\end{document}

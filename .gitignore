@@ -1,0 +1,42 @@
+# Local configuration and secrets
+config.json
+workspace_state.json
+last_pdf.json
+*.tmp
+
+# Logs
+server.log
+*.log
+_h5_build_*.log
+
+# Runtime backups
+*.bak_h5_*
+*.bak-*
+
+# Build artifacts
+example_paper/*.aux
+example_paper/*.log
+example_paper/*.out
+example_paper/*.toc
+example_paper/*.synctex.gz
+example_paper/*.synctex
+example_paper/*.pdf
+*.synctex.gz
+*.synctex
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Background jobs and caches
+bgjobs/
+.cache/
+.pytest_cache/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

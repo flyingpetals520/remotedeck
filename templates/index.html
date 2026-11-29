@@ -1,0 +1,2377 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>论文控制台</title>
+<script>try{if(localStorage.getItem('h5_theme')==='light')document.documentElement.dataset.theme='light';}catch(e){}</script>
+<link rel="stylesheet" href="/static/codemirror/lib/codemirror.min.css">
+<link rel="stylesheet" href="/static/codemirror/addon/dialog/dialog.min.css">
+<link rel="stylesheet" href="/static/codemirror/theme/darcula.min.css">
+<link rel="stylesheet" href="/static/codemirror/theme/eclipse.min.css">
+<script src="/static/codemirror/lib/codemirror.min.js"></script>
+<script src="/static/codemirror/mode/xml/xml.min.js"></script>
+<script src="/static/codemirror/mode/javascript/javascript.min.js"></script>
+<script src="/static/codemirror/mode/css/css.min.js"></script>
+<script src="/static/codemirror/mode/stex/stex.min.js"></script>
+<script src="/static/codemirror/mode/markdown/markdown.min.js"></script>
+<script src="/static/codemirror/mode/python/python.min.js"></script>
+<script src="/static/codemirror/mode/yaml/yaml.min.js"></script>
+<script src="/static/codemirror/mode/htmlmixed/htmlmixed.min.js"></script>
+<script src="/static/codemirror/mode/shell/shell.min.js"></script>
+<script src="/static/codemirror/addon/edit/matchbrackets.min.js"></script>
+<script src="/static/codemirror/addon/search/searchcursor.min.js"></script>
+<script src="/static/codemirror/addon/dialog/dialog.min.js"></script>
+<script src="/static/codemirror/addon/search/search.min.js"></script>
+<script src="/static/codemirror/addon/search/jump-to-line.min.js"></script>
+<link rel="stylesheet" href="/static/xterm/xterm.css">
+<script src="/static/xterm/xterm.js"></script>
+<script src="/static/xterm/xterm-addon-fit.js"></script>
+<link rel="stylesheet" href="/static/katex/katex.min.css">
+<script src="/static/md/marked.min.js"></script>
+<script src="/static/md/purify.min.js"></script>
+<script src="/static/katex/katex.min.js"></script>
+<script src="/static/katex/contrib/auto-render.min.js"></script>
+
+<style>
+  :root { color-scheme: dark; --bg:#0b1020; --panel:#121a2c; --panel2:#0f1626; --line:#26324c;
+          --text:#e6edf7; --muted:#8fa0bd; --blue:#3b82f6; --green:#22c55e; --amber:#f59e0b; --red:#ef4444; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif; }
+  body { display:flex; flex-direction:column; min-height:100vh; }
+  header { padding:14px 16px 0; border-bottom:1px solid var(--line); background:#0c1324; position:sticky; top:0; z-index:20; }
+  .headrow { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  h1 { font-size:18px; margin:0; letter-spacing:.2px; }
+  .clock { color:var(--muted); font-size:12px; }
+  .tabs { display:flex; gap:6px; margin-top:12px; overflow-x:auto; overflow-y:hidden; align-items:flex-end;
+          scrollbar-width:thin; padding-bottom:1px; }
+  .tab { flex:0 0 auto; max-width:200px; display:flex; align-items:center; gap:6px; border:1px solid var(--line);
+         background:transparent; color:var(--muted); padding:8px 12px; border-radius:10px 10px 0 0;
+         border-bottom:0; font-size:14px; cursor:pointer; user-select:none; }
+  .tab-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tab-x { flex:0 0 auto; border:0; background:transparent; color:inherit; opacity:.55; cursor:pointer; font-size:15px;
+           line-height:1; padding:0 2px; }
+  .tab-x:hover { opacity:1; }
+  .tab.active { background:var(--panel); color:var(--text); border-color:var(--line); }
+  .tab.tex-tab.dirty .tab-name::after { content:' ●'; color:#f59e0b; }
+  .tab.tex-tab.compiling .tab-name::after { content:' …'; color:#60a5fa; }
+  #texPages[hidden], .texpage[hidden], .tex-pdf-frame[hidden], .tex-pdf-empty[hidden],
+  .tex-buildmsg[hidden], .tex-buildout[hidden] { display:none !important; }
+  .texpage { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .texpage .toolbar .path { min-width:180px; }
+  .tex-editor-host { min-width:0; }
+  .tex-editor-host .CodeMirror { height:46vh !important; }
+  .tex-preview { display:flex; flex-direction:column; gap:8px; min-width:0; }
+  .tex-pdf-wrap { position:relative; min-height:42vh; border:1px solid var(--line); border-radius:14px;
+                  overflow:hidden; background:#fff; }
+  .tex-pdf-frame { width:100%; height:52vh; border:0; display:block; background:#fff; }
+  .tex-pdf-empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+                   padding:16px; color:var(--muted); background:var(--panel2); font-size:13px; text-align:center; }
+  .tex-buildmsg { border:1px solid var(--line); border-radius:10px; padding:8px 12px; font-size:12px;
+                  color:var(--muted); background:var(--panel2); }
+  .tex-sync-hint { color:var(--muted); font-size:11px; }
+  .btn.synctex-active { background:var(--blue) !important; border-color:var(--blue) !important; color:#fff !important; }
+  .CodeMirror .synctex-line { background:rgba(245,158,11,.22) !important; }
+  .tex-buildmsg.ok { color:#34d399; border-color:rgba(34,197,94,.35); background:rgba(34,197,94,.08); }
+  .tex-buildmsg.err { color:#f87171; border-color:rgba(239,68,68,.35); background:rgba(239,68,68,.08); }
+  .tex-buildout { max-height:28vh; overflow:auto; }
+  html[data-theme="light"] .tex-buildmsg { background:#f7f9fd; }
+  html[data-theme="light"] .tex-buildmsg.ok { color:#047857; background:#ecfdf5; }
+  html[data-theme="light"] .tex-buildmsg.err { color:#b91c1c; background:#fef2f2; }
+  @media (max-width:820px) {
+    .tab { max-width:165px; font-size:13px; }
+    .tex-editor-host .CodeMirror { height:40vh !important; }
+    .tex-pdf-wrap { min-height:34vh; }
+    .tex-pdf-frame { height:44vh; }
+    .tex-buildout { max-height:24vh; }
+  }
+  #termPages[hidden], .termpage[hidden] { display:none !important; }
+  .termpage { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .term-shell { background:#0d1426; color:var(--text); border:1px solid var(--line); border-radius:10px;
+                padding:8px 10px; font-size:13px; outline:none; }
+  .term-output { height:62vh; min-height:320px; background:#050914; border:1px solid var(--line);
+                 border-radius:14px; padding:8px; overflow:hidden; }
+  .term-output .xterm { height:100%; }
+  .term-output .xterm-viewport { background:transparent !important; }
+  .term-inputbar { display:flex; gap:8px; align-items:center; }
+  .term-prompt { color:#60a5fa; font:700 15px ui-monospace,Consolas,monospace; }
+  .term-input { flex:1; min-width:0; background:#0d1426; color:var(--text); border:1px solid var(--line);
+                border-radius:10px; padding:10px 12px; font:13px/1.4 ui-monospace,Consolas,monospace; outline:none; }
+  .term-input:focus { border-color:var(--blue); }
+  .term-status { font-size:12px; color:var(--muted); }
+  html[data-theme="light"] .term-shell, html[data-theme="light"] .term-input { background:#fff; color:var(--text); }
+  html[data-theme="light"] .term-output { background:#050914; }
+  @media (max-width:820px) { .term-output { height:48vh; min-height:260px; } }
+  main { flex:1; padding:14px; overflow:auto; }
+  h2 { font-size:13px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.08em; margin:20px 0 8px; }
+  .muted { color:var(--muted); font-size:12px; }
+  #gpuTime { margin-bottom:10px; }
+  #sysCards { margin-bottom:10px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+  .gpu { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px; }
+  .gpu .top { display:flex; justify-content:space-between; align-items:baseline; }
+  .gpu .idx { font-size:15px; font-weight:700; }
+  .gpu .name { font-size:11px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .gpu .util { font-size:24px; font-weight:700; margin-top:8px; }
+  .bar { height:5px; border-radius:4px; background:#24314c; overflow:hidden; margin:6px 0; }
+  .bar > i { display:block; height:100%; background:var(--blue); }
+  .gpu .meta { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); }
+  .gpu-sep { height:1px; background:var(--line); margin:6px 2px; }
+  .apps { display:flex; flex-direction:column; gap:8px; }
+  .app { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  .app .line1 { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; font-size:12px; }
+  .badge { display:inline-block; font-size:10px; padding:2px 7px; border-radius:999px; background:#1d2b47; color:#9db7e8; }
+  .app code { font-size:11px; color:#a9c1e8; word-break:break-all; }
+  .app .cmd { margin-top:6px; color:#9fb3d4; font-size:11px; line-height:1.5; word-break:break-all; }
+  .jobs { display:flex; flex-direction:column; gap:6px; }
+  .job { display:flex; gap:8px; align-items:center; font-size:12px; background:var(--panel); border:1px solid var(--line);
+         border-radius:10px; padding:8px 10px; flex-wrap:wrap; }
+  .st-running { color:#60a5fa; } .st-completed { color:#34d399; } .st-failed { color:#f87171; }
+  /* roots / tree */
+  .rootbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px; }
+  .rootbar select, .rootbar input { background:#0d1426; color:var(--text); border:1px solid var(--line);
+    border-radius:10px; padding:9px 10px; font-size:13px; outline:none; }
+  .rootbar input { flex:1; min-width:180px; }
+  .quick { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .quick button { border:1px solid var(--line); background:#101a2e; color:#b9cbea; border-radius:999px;
+    padding:6px 10px; font-size:12px; cursor:pointer; }
+  .quick button:hover { background:#1a2a4a; }
+  .curpathbar { font-size:12px; color:var(--muted); margin-bottom:8px; word-break:break-all; line-height:1.5; }
+  .curpathbar code { color:var(--text); background:var(--panel2); border:1px solid var(--line);
+                     border-radius:6px; padding:2px 6px; font-family:ui-monospace,Consolas,monospace; }
+  .modal { position:fixed; inset:0; z-index:100; background:rgba(0,0,0,.58); display:flex;
+           align-items:center; justify-content:center; padding:16px; }
+  .modal[hidden] { display:none !important; }
+  .modal-card { width:min(820px,100%); max-height:86vh; overflow:auto; background:var(--panel);
+                border:1px solid var(--line); border-radius:16px; padding:16px; box-shadow:0 20px 60px rgba(0,0,0,.35); }
+  .modal-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
+  .modal-head h3 { margin:0; font-size:16px; }
+  .favlist { display:flex; flex-direction:column; gap:8px; }
+  .favrow { display:grid; grid-template-columns:minmax(100px,1fr) minmax(180px,2fr) auto auto;
+            gap:8px; align-items:center; border:1px solid var(--line); border-radius:10px; padding:8px; }
+  .favrow input { min-width:0; background:#0d1426; color:var(--text); border:1px solid var(--line);
+                  border-radius:8px; padding:8px 10px; font-size:12px; outline:none; }
+  .favrow input.fav-path { font-family:ui-monospace,Consolas,monospace; }
+  .modal-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  @media (max-width:720px) { .favrow { grid-template-columns:1fr 1fr; } .favrow input.fav-path { grid-column:1 / -1; } }
+  html[data-theme="light"] .favrow input { background:#fff; color:var(--text); }
+  html[data-theme="light"] .curpathbar code { background:#eef3fb; }
+  .paper-layout { display:grid; grid-template-columns:330px minmax(0,1fr); gap:12px; min-height:calc(100vh - 230px); }
+  .files { background:var(--panel2); border:1px solid var(--line); border-radius:14px; padding:8px 6px; overflow:auto;
+           max-height:calc(100vh - 250px); }
+  .tree-row { display:flex; align-items:center; gap:6px; padding:5px 6px; border-radius:7px; cursor:pointer;
+    font-size:12px; color:#c9d7ee; white-space:nowrap; overflow:hidden; }
+  .tree-row:hover { background:#18233b; }
+  .tree-row.active { background:#1e3a6b; color:#fff; }
+  .tree-row .tw { width:12px; color:#7f93b5; flex:0 0 12px; }
+  .tree-row .nm { overflow:hidden; text-overflow:ellipsis; flex:1; }
+  .tree-row .mt { color:#6f83a5; font-size:10px; flex:0 0 auto; }
+  .tree-row.file .nm { color:#cfe0ff; }
+  .tree-row.locked { opacity:.65; }
+  .tree-children { }
+  .workspace { display:flex; flex-direction:column; min-width:0; gap:10px; }
+  .toolbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .toolbar .path { flex:1; min-width:150px; color:var(--muted); font-size:12px; word-break:break-all; }
+  button.btn { border:1px solid var(--line); background:#18233b; color:#dbe7ff; border-radius:10px;
+               padding:8px 12px; font-size:13px; cursor:pointer; }
+  button.btn.primary { background:var(--blue); border-color:var(--blue); color:#fff; }
+  button.btn:disabled { opacity:.5; cursor:default; }
+  textarea#editor { width:100%; min-height:58vh; resize:vertical; background:#0a101e; color:#dbe7ff;
+    border:1px solid var(--line); border-radius:14px; padding:14px; font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;
+    tab-size:2; outline:none; }
+  textarea#editor[readonly] { color:#9fb0c9; background:#0c1220; }
+  #editorPane { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  #editorPane[hidden], #pdfPanel[hidden] { display:none !important; }
+  #pdfPanel { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .pdfbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .pdfbar .pdfname { flex:1; min-width:160px; color:var(--muted); font-size:12px; word-break:break-all; }
+  #pdfFrame { width:100%; height:72vh; min-height:420px; border:1px solid var(--line); border-radius:14px; background:#fff; }
+  .pdfhint { color:var(--muted); font-size:11px; }
+  #imagePanel { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  #imagePanel[hidden] { display:none !important; }
+  .imagewrap { display:flex; align-items:center; justify-content:center; min-height:50vh; max-height:74vh;
+               overflow:auto; background:#0a101e; border:1px solid var(--line); border-radius:14px; padding:14px; }
+  #imagePreview { max-width:100%; max-height:70vh; object-fit:contain; display:block; }
+  html[data-theme="light"] .imagewrap { background:#fff; }
+  @media (max-width:820px) { .imagewrap { min-height:45vh; max-height:66vh; } #imagePreview { max-height:62vh; } }
+  .filemsg { background:rgba(245,158,11,.12); border:1px solid rgba(245,158,11,.35); color:#fbbf24;
+             border-radius:10px; padding:8px 12px; font-size:12px; }
+  .filemsg[hidden] { display:none !important; }
+  html[data-theme="light"] .filemsg { background:#fff7e6; border-color:#f0c36d; color:#8a5a00; }
+  .md-switch { display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .md-switch[hidden] { display:none !important; }
+  .md-switch-btn { border:0; background:transparent; color:var(--muted); padding:8px 12px;
+                   font-size:13px; cursor:pointer; }
+  .md-switch-btn.active { background:var(--blue); color:#fff; }
+  html[data-theme="light"] .md-switch-btn:not(.active) { color:#5d6b82; }
+  .md-panel { height:72vh; overflow:auto; background:var(--panel); border:1px solid var(--line);
+              border-radius:14px; padding:24px 28px; }
+  .md-panel[hidden] { display:none !important; }
+  .md-preview { max-width:980px; margin:0 auto; line-height:1.75; font-size:15px; color:var(--text);
+                word-break:break-word; }
+  .md-preview h1, .md-preview h2, .md-preview h3, .md-preview h4 { line-height:1.35; margin:1.1em 0 .55em; }
+  .md-preview h1 { font-size:1.75em; border-bottom:1px solid var(--line); padding-bottom:.3em; }
+  .md-preview h2 { font-size:1.4em; border-bottom:1px solid var(--line); padding-bottom:.25em; }
+  .md-preview h3 { font-size:1.18em; }
+  .md-preview p { margin:.65em 0; }
+  .md-preview a { color:var(--blue); }
+  .md-preview ul, .md-preview ol { padding-left:1.7em; margin:.6em 0; }
+  .md-preview li { margin:.2em 0; }
+  .md-preview blockquote { margin:1em 0; padding:.3em 1em; border-left:3px solid var(--blue);
+                           background:var(--panel2); color:var(--muted); }
+  .md-preview code { background:#0a101e; border:1px solid var(--line); border-radius:5px;
+                     padding:1px 5px; font-family:ui-monospace,Consolas,monospace; font-size:.9em; }
+  .md-preview pre { background:#0a101e; border:1px solid var(--line); border-radius:10px;
+                    padding:12px 14px; overflow:auto; line-height:1.55; }
+  .md-preview pre code { background:transparent; border:0; padding:0; }
+  .md-preview table { border-collapse:collapse; display:block; max-width:100%; overflow-x:auto;
+                      margin:1em 0; font-size:.94em; }
+  .md-preview th, .md-preview td { border:1px solid var(--line); padding:6px 10px; vertical-align:top; }
+  .md-preview th { background:var(--panel2); font-weight:700; }
+  .md-preview tr:nth-child(even) td { background:rgba(255,255,255,.018); }
+  .md-preview img { max-width:100%; height:auto; border-radius:8px; }
+  .md-preview hr { border:0; border-top:1px solid var(--line); margin:1.6em 0; }
+  .md-preview .katex-display { overflow-x:auto; overflow-y:hidden; padding:4px 0; }
+  .md-preview .katex { font-size:1.04em; }
+  html[data-theme="light"] .md-panel { background:#fff; }
+  html[data-theme="light"] .md-preview code, html[data-theme="light"] .md-preview pre { background:#f6f8fb; }
+  html[data-theme="light"] .md-preview tr:nth-child(even) td { background:#f8fafc; }
+  @media (max-width:820px) {
+    .md-panel { height:70vh; padding:16px; }
+    .md-preview { font-size:14px; }
+  }
+  @media (max-width:820px) { #pdfFrame { height:64vh; min-height:300px; } }
+  .CodeMirror { height:58vh !important; border:1px solid var(--line); border-radius:14px; font-size:13px; }
+  .CodeMirror-gutters { border-right:1px solid var(--line); }
+  @media (max-width:820px) { .CodeMirror { height:52vh !important; } }
+
+  .statusrow { display:flex; gap:12px; align-items:center; flex-wrap:wrap; font-size:12px; color:var(--muted); }
+  .buildout { background:#0a101e; border:1px solid var(--line); border-radius:12px; padding:12px; font-size:12px; }
+  .buildout pre { white-space:pre-wrap; word-break:break-word; margin:0; color:#b9cbea; }
+  .secnote { color:#7f93b5; font-size:11px; margin:0 0 8px; }
+  @media (max-width:820px) {
+    .paper-layout { grid-template-columns:1fr; min-height:0; }
+    .files { max-height:260px; }
+    textarea#editor { min-height:52vh; }
+    .tab { padding:8px 12px; }
+  }
+
+  .headright { display:flex; align-items:center; gap:10px; }
+  .themeBtn { border:1px solid var(--line); background:transparent; color:var(--muted); border-radius:999px;
+    padding:6px 10px; font-size:12px; cursor:pointer; white-space:nowrap; }
+  .tree-row.file.tex:not(.active) { background: rgba(59,130,246,.14); }
+  .tree-row.file.tex .nm { font-weight:700; }
+  html[data-theme="light"] { color-scheme: light; --bg:#f5f7fb; --panel:#ffffff; --panel2:#f7f9fd;
+    --line:#d9e2f0; --text:#172033; --muted:#5d6b82; --blue:#2563eb; --tex-bg:rgba(37,99,235,.09); }
+  html[data-theme="light"] body { background:var(--bg); color:var(--text); }
+  html[data-theme="light"] header { background:#fff; border-color:var(--line); }
+  html[data-theme="light"] .clock, html[data-theme="light"] .muted, html[data-theme="light"] .secnote { color:var(--muted); }
+  html[data-theme="light"] .tab { color:var(--muted); border-color:var(--line); }
+  html[data-theme="light"] .tab.active { background:#fff; color:var(--text); }
+  html[data-theme="light"] .gpu, html[data-theme="light"] .app, html[data-theme="light"] .job,
+  html[data-theme="light"] .files, html[data-theme="light"] .buildout { background:var(--panel); border-color:var(--line); }
+  html[data-theme="light"] .bar { background:#e2e9f5; }
+  html[data-theme="light"] .badge { background:#e8f0fb; color:#2f5fa3; }
+  html[data-theme="light"] .app code { color:#244b7d; }
+  html[data-theme="light"] .app .cmd { color:#587092; }
+  html[data-theme="light"] .rootbar select, html[data-theme="light"] .rootbar input { background:#fff; color:var(--text); border-color:var(--line); }
+  html[data-theme="light"] .quick button { background:#eef3fb; color:#1f3a63; border-color:var(--line); }
+  html[data-theme="light"] .quick button:hover { background:#e2ebf8; }
+  html[data-theme="light"] .btn { background:#eef3fb; color:#1f3a63; border-color:var(--line); }
+  html[data-theme="light"] .btn.primary { background:var(--blue); color:#fff; border-color:var(--blue); }
+  html[data-theme="light"] textarea#editor { background:#fff; color:#172033; border-color:var(--line); }
+  html[data-theme="light"] textarea#editor[readonly] { background:#f3f6fb; color:#7a8aa3; }
+  html[data-theme="light"] .tree-row { color:#2b3a55; }
+  html[data-theme="light"] .tree-row:hover { background:#e8f0fb; }
+  html[data-theme="light"] .tree-row.active { background:#dbeafe; color:#0b3a75; }
+  html[data-theme="light"] .tree-row .tw, html[data-theme="light"] .tree-row .mt { color:#7a8aa3; }
+  html[data-theme="light"] .tree-row.file .nm { color:#12345f; }
+  html[data-theme="light"] .tree-row.file.tex:not(.active) { background:var(--tex-bg); }
+  html[data-theme="light"] .buildout pre { color:#29415f; }
+  html[data-theme="light"] .themeBtn { color:#5d6b82; border-color:var(--line); }
+  html[data-theme="light"] .st-running { color:#2563eb; }
+  html[data-theme="light"] .st-completed { color:#059669; }
+  html[data-theme="light"] .st-failed { color:#dc2626; }
+
+</style>
+</head>
+<body>
+<header>
+  <div class="headrow">
+    <h1>论文控制台</h1>
+    <div class="headright">
+      <button class="themeBtn" id="themeBtn">☀ 日间</button>
+      <div class="clock" id="clock"></div>
+    </div>
+  </div>
+  <div class="tabs" id="tabbar">
+    <button class="tab active" data-key="gpu">系统</button>
+    <button class="tab" data-key="paper">文件</button>
+  </div>
+</header>
+<main>
+  <section id="gpu">
+    <div class="muted" id="gpuTime">加载中…</div>
+    <div class="cards" id="sysCards"></div>
+    <div class="cards" id="gpuCards"></div>
+    <h2>GPU 进程</h2>
+    <div class="apps" id="gpuApps"></div>
+    <h2>后台任务</h2>
+    <div class="jobs" id="jobs"></div>
+  </section>
+
+  <section id="paper" hidden>
+    <div class="rootbar">
+      <select id="rootSelect"></select>
+      <input id="pathInput" placeholder="绝对路径，例如 D:/papers">
+      <button class="btn" id="goBtn">打开</button>
+      <button class="btn" id="refreshBtn" title="重新加载左侧文件树（会收起已展开目录）">刷新目录</button>
+      <button class="btn" id="favBtn" title="把当前目录加入常用路径">★ 收藏当前</button>
+      <button class="btn" id="favManageBtn" title="编辑或删除常用路径">管理收藏</button>
+      <button class="btn" id="termBtn" title="打开一个新的终端页签">打开终端</button>
+    </div>
+    <div class="curpathbar"><span class="muted">当前目录：</span><code id="curDirText">—</code></div>
+    <div class="quick" id="quick"></div>
+    <div class="modal" id="favModal" hidden>
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>管理收藏</h3>
+          <button class="btn" id="favModalClose">关闭</button>
+        </div>
+        <div class="muted" id="favModalMsg" style="margin-bottom:8px"></div>
+        <div class="favlist" id="favList"></div>
+        <div class="modal-actions">
+          <button class="btn primary" id="favAddCurrentBtn">收藏当前目录</button>
+          <button class="btn" id="favModalDone">完成</button>
+        </div>
+      </div>
+    </div>
+    <div class="secnote">全盘浏览；Windows / Program Files / AppData / .ssh / .claude / 凭据文件已屏蔽。保存自动生成 .bak_h5_* 备份。仅校园网/内网使用。</div>
+    <div class="paper-layout">
+      <aside class="files" id="tree"><div class="muted" style="padding:8px">加载文件树…</div></aside>
+      <div class="workspace">
+        <div class="toolbar">
+          <span class="path" id="currentPath">未选择文件</span>
+          <button class="btn primary" id="saveBtn" disabled>保存</button>
+          <button class="btn" id="reloadBtn" disabled title="从磁盘重新读取当前文件，不刷新左侧文件树">刷新文件</button>
+          <div class="md-switch" id="mdSwitch" hidden>
+            <button class="md-switch-btn" data-md-mode="code">代码</button>
+            <button class="md-switch-btn" data-md-mode="preview">预览</button>
+          </div>
+          <button class="btn" id="findBtn">查找</button>
+          <button class="btn" id="replaceBtn">替换</button>
+          <button class="btn" id="gotoBtn">跳行</button>
+        </div>
+        <div class="filemsg" id="fileMsg" hidden></div>
+        <div id="editorPane">
+          <textarea id="editor" spellcheck="false" placeholder="这里打开 md/json 等非 tex 文件；.tex 会打开独立页签"></textarea>
+          <div class="statusrow">
+            <span id="saveStatus">—</span>
+            <span id="modeInfo"></span>
+            <span id="dirtyFlag"></span>
+            <span id="lineInfo"></span>
+          </div>
+        </div>
+        <div id="mdPanel" class="md-panel" hidden><div id="mdPreview" class="md-preview"></div></div>
+        <div id="pdfPanel" hidden>
+          <div class="pdfbar">
+            <span class="pdfname" id="pdfTitle">PDF</span>
+            <button class="btn" id="pdfOpen">新窗口打开</button>
+            <button class="btn primary" id="pdfDownload">下载</button>
+            <button class="btn" id="pdfClose">关闭预览</button>
+          </div>
+          <iframe id="pdfFrame" title="PDF 预览"></iframe>
+          <div class="pdfhint">PDF.js 内置查看器（不依赖浏览器 PDF 插件），支持翻页、缩放和搜索；若仍空白请点“新窗口打开”或“下载”。</div>
+        </div>
+        <div id="imagePanel" hidden>
+          <div class="pdfbar">
+            <span class="pdfname" id="imageTitle">图片</span>
+            <button class="btn" id="imageOpen">新窗口打开</button>
+            <button class="btn primary" id="imageDownload">下载</button>
+            <button class="btn" id="imageClose">关闭预览</button>
+          </div>
+          <div class="imagewrap"><img id="imagePreview" alt="图片预览"></div>
+          <div class="pdfhint" id="imageInfo">图片预览</div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div id="texPages" hidden></div>
+  <div id="termPages" hidden></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let currentPath = null, currentEditable = false, dirty = false, gpuBusy = false;
+let rootsData = {drives:[],shortcuts:[]}, treePath = '', currentDirPath = '';
+let mdPreviewActive = false;
+let texTabs = [], activeKey = 'gpu', wsTimer = null, restoringWorkspace = false;
+let termTabs = [], termSeq = 0, termShells = [{id:'cmd',name:'CMD'},{id:'bash',name:'Bash'}];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtMem = (mb) => { const n = Number(mb); if (!Number.isFinite(n)) return String(mb||''); return n >= 1024 ? (n/1024).toFixed(1)+' GB' : n.toFixed(0)+' MB'; };
+const fmtSize = (n) => { n=Number(n)||0; return n>=1024*1024 ? (n/1024/1024).toFixed(1)+' MB' : n>=1024 ? (n/1024).toFixed(0)+' KB' : n+' B'; };
+const clock = () => { $('clock').textContent = new Date().toLocaleString(); };
+const LARGE_TEXT_CHARS = 400000, HUGE_TEXT_CHARS = 1200000;
+let mdRenderSeq = 0;
+
+let cm = null, suppressChange = false;
+function cmTheme() { return document.documentElement.dataset.theme === 'light' ? 'eclipse' : 'darcula'; }
+function modeForPath(path) {
+  const p = String(path || '').toLowerCase();
+  if (p.endsWith('.tex') || p.endsWith('.sty') || p.endsWith('.cls') || p.endsWith('.bib')) return 'text/x-stex';
+  if (p.endsWith('.md') || p.endsWith('.markdown')) return 'text/x-markdown';
+  if (p.endsWith('.json')) return {name:'javascript', json:true};
+  if (p.endsWith('.js') || p.endsWith('.jsx') || p.endsWith('.ts') || p.endsWith('.tsx')) return 'text/javascript';
+  if (p.endsWith('.py')) return 'text/x-python';
+  if (p.endsWith('.yaml') || p.endsWith('.yml')) return 'text/x-yaml';
+  if (p.endsWith('.css') || p.endsWith('.scss')) return 'text/css';
+  if (p.endsWith('.html') || p.endsWith('.htm')) return 'text/html';
+  if (p.endsWith('.xml')) return 'text/xml';
+  if (p.endsWith('.sh')) return 'text/x-sh';
+  return 'text/plain';
+}
+function editorValue() { return cm ? cm.getValue() : $('editor').value; }
+function setEditorValue(value, editable, path) {
+  if (cm) {
+    suppressChange = true;
+    cm.setOption('mode', String(value || '').length > LARGE_TEXT_CHARS ? 'text/plain' : modeForPath(path));
+    cm.setValue(value || '');
+    cm.setOption('readOnly', editable ? false : true);
+    suppressChange = false;
+    cm.clearHistory();
+    cm.scrollTo(0, 0);
+    cm.refresh();
+  } else {
+    $('editor').value = value || '';
+    $('editor').readOnly = !editable;
+  }
+  updateLines();
+}
+function gotoLinePrompt() {
+  const raw = prompt('跳到行号');
+  if (!raw) return;
+  const line = parseInt(raw, 10);
+  if (!line) return;
+  if (cm) {
+    cm.setCursor({line: Math.max(0, Math.min(cm.lineCount() - 1, line - 1)), ch: 0});
+    cm.focus();
+  }
+}
+if (window.CodeMirror) {
+  cm = CodeMirror.fromTextArea($('editor'), {
+    lineNumbers: true,
+    matchBrackets: true,
+    lineWrapping: true,
+    indentUnit: 2,
+    tabSize: 2,
+    indentWithTabs: false,
+    viewportMargin: 50,
+    mode: 'text/x-stex',
+    theme: cmTheme(),
+    extraKeys: {
+      'Ctrl-F': 'find', 'Cmd-F': 'find',
+      'Ctrl-H': 'replace', 'Cmd-Alt-F': 'replace',
+      'Shift-Ctrl-G': 'findPrev', 'Shift-Cmd-G': 'findPrev',
+      'Shift-Ctrl-H': 'replaceAll',
+      'Ctrl-G': 'jumpToLine', 'Cmd-G': 'jumpToLine',
+
+    }
+  });
+  cm.on('change', () => { if (!suppressChange) markDirty(); });
+}
+
+
+async function api(url, opts={}) {
+  const r = await fetch(url, { credentials:'same-origin', ...opts });
+  if (r.status === 401) { location.href = '/login'; throw new Error('unauthorized'); }
+  return await r.json();
+}
+
+document.querySelectorAll('#tabbar > .tab').forEach(b => b.addEventListener('click', () => activateTab(b.dataset.key)));
+
+/* ---------------- GPU ---------------- */
+function appHtml(a) {
+  return `<div class="app">
+      <div class="line1"><span class="badge">GPU ${esc(a.gpu)}</span><span class="muted">pid ${esc(a.pid)}</span><span class="muted">${fmtMem(a.mem)}</span><span>${esc(a.name)}</span></div>
+      ${a.cmd ? `<div class="cmd">${esc(a.cmd)}</div>` : ''}${a.cwd ? `<div class="cmd muted">cwd: ${esc(a.cwd)}</div>` : ''}</div>`;
+}
+
+function renderGpu(d) {
+  $('gpuTime').textContent = '更新于 ' + (d.time || '');
+  const s = d.system || {};
+  const cpu = Number(s.cpu_percent) || 0;
+  const mem = Number(s.memory_percent) || 0;
+  const colorFor = (p) => p >= 90 ? '#ef4444' : (p >= 75 ? '#f59e0b' : '#22c55e');
+  const cpuColor = colorFor(cpu), memColor = colorFor(mem);
+  $('sysCards').innerHTML = `
+    <div class="gpu syscard">
+      <div class="top"><span class="idx">CPU</span><span class="name">系统</span></div>
+      <div class="util" style="color:${cpuColor}">${cpu.toFixed(0)}%</div>
+      <div class="bar"><i style="width:${Math.max(2,cpu)}%;background:${cpuColor}"></i></div>
+      <div class="meta"><span>占用率</span><span>${esc(s.cpu_count === undefined || s.cpu_count === null ? '?' : s.cpu_count)} 逻辑核</span></div>
+    </div>
+    <div class="gpu syscard">
+      <div class="top"><span class="idx">内存</span><span class="name">RAM</span></div>
+      <div class="util" style="color:${memColor}">${mem.toFixed(0)}%</div>
+      <div class="bar"><i style="width:${Math.max(2,mem)}%;background:${memColor}"></i></div>
+      <div class="meta"><span>${fmtMem(s.memory_used_mb)} / ${fmtMem(s.memory_total_mb)}</span><span>使用率</span></div>
+    </div>`;
+  $('gpuCards').innerHTML = (d.gpus||[]).map(g => {
+    const util = Number(g.util)||0, memPct = g.mem_total ? Math.min(100,(Number(g.mem_used)/Number(g.mem_total))*100) : 0;
+    const color = util > 80 ? '#f59e0b' : '#3b82f6';
+    return `<div class="gpu"><div class="top"><span class="idx">GPU ${esc(g.index)}</span><span class="name">${esc(g.name)}</span></div>
+      <div class="util" style="color:${color}">${esc(g.util)}%</div>
+      <div class="bar"><i style="width:${Math.max(2,util)}%;background:${color}"></i></div>
+      <div class="meta"><span>${fmtMem(g.mem_used)} / ${fmtMem(g.mem_total)}</span><span>${esc(g.temp)}°C · ${esc(g.power)}W</span></div>
+      <div class="bar"><i style="width:${Math.max(2,memPct)}%;background:#8b5cf6"></i></div></div>`;
+  }).join('') || '<div class="muted">没有 GPU 数据</div>';
+
+  const apps = d.apps || [];
+  if (!apps.length) {
+    $('gpuApps').innerHTML = '<div class="muted">无 GPU 进程</div>';
+  } else {
+    const groups = new Map();
+    for (const a of apps) {
+      const k = String(a.gpu);
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(a);
+    }
+    const keys = Array.from(groups.keys()).sort((x, y) => {
+      const nx = Number(x), ny = Number(y);
+      if (Number.isFinite(nx) && Number.isFinite(ny)) return nx - ny;
+      return String(x).localeCompare(String(y));
+    });
+    let html = '';
+    keys.forEach((k, idx) => {
+      if (idx > 0) html += '<div class="gpu-sep"></div>';
+      for (const a of groups.get(k)) html += appHtml(a);
+    });
+    $('gpuApps').innerHTML = html;
+  }
+  $('jobs').innerHTML = (d.jobs||[]).map(j => `<div class="job"><span class="badge">${esc(j.id)}</span><span>${esc(j.name)}</span><span class="st-${esc(j.state)}">${esc(j.state)}</span><span class="muted">pid ${esc(j.pid)} · ${esc(j.started_at)}</span></div>`).join('') || '<div class="muted">无运行/失败的后台任务</div>';
+}
+async function refreshGpu() {
+  if (gpuBusy) return; gpuBusy = true;
+  try { const r = await api('/api/gpu'); if (r.ok) renderGpu(r.data); else $('gpuTime').textContent = '错误: ' + (r.error||''); }
+  catch(e) { $('gpuTime').textContent = '连接失败: ' + e.message; }
+  finally { gpuBusy = false; }
+}
+
+/* ---------------- file tree ---------------- */
+function applyRoots(data) {
+  rootsData = data || {drives:[], favorites:[]};
+  const favs = rootsData.favorites || rootsData.shortcuts || [];
+  const sel = $('rootSelect'); sel.innerHTML = '';
+  const g1 = document.createElement('optgroup'); g1.label = '磁盘';
+  for (const d of rootsData.drives || []) { const o=document.createElement('option'); o.value=d.path; o.textContent=d.name; g1.appendChild(o); }
+  sel.appendChild(g1);
+  const g2 = document.createElement('optgroup'); g2.label = '常用路径';
+  for (const s of favs) { const o=document.createElement('option'); o.value=s.path; o.textContent=s.name; g2.appendChild(o); }
+  sel.appendChild(g2);
+  const quick = $('quick'); quick.innerHTML = '';
+  for (const s of favs) {
+    const b=document.createElement('button'); b.textContent=s.name; b.title=s.path;
+    b.onclick=()=>loadPath(s.path); quick.appendChild(b);
+  }
+  sel.onchange = () => loadPath(sel.value);
+  if (treePath) sel.value = treePath;
+}
+
+function favMsg(text, err) {
+  const el = $('favModalMsg');
+  if (!el) return;
+  el.textContent = text || '';
+  el.style.color = err ? '#f87171' : '';
+}
+
+function closeFavManager() { $('favModal').hidden = true; }
+
+function renderFavManager() {
+  const list = $('favList');
+  list.innerHTML = '';
+  const favs = rootsData.favorites || [];
+  if (!favs.length) {
+    const d = document.createElement('div');
+    d.className = 'muted';
+    d.textContent = '还没有收藏，可以点下方“收藏当前目录”。';
+    list.appendChild(d);
+    return;
+  }
+  favs.forEach(f => {
+    const row = document.createElement('div');
+    row.className = 'favrow';
+    const name = document.createElement('input');
+    name.className = 'fav-name';
+    name.value = f.name || '';
+    name.placeholder = '名称';
+    const path = document.createElement('input');
+    path.className = 'fav-path';
+    path.value = f.path || '';
+    path.placeholder = '完整路径';
+    const save = document.createElement('button');
+    save.className = 'btn primary';
+    save.textContent = '保存';
+    const del = document.createElement('button');
+    del.className = 'btn';
+    del.textContent = '删除';
+    save.onclick = async () => {
+      try {
+        const r = await api('/api/favorites/update', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({path: f.path, name: name.value.trim(), new_path: path.value.trim()})
+        });
+        if (r.ok) {
+          applyRoots({drives: rootsData.drives, favorites: r.data.favorites});
+          renderFavManager();
+          favMsg('已保存');
+        } else {
+          favMsg('保存失败: ' + (r.error || ''), true);
+        }
+      } catch(e) { favMsg('保存失败: ' + e.message, true); }
+    };
+    del.onclick = async () => {
+      if (!confirm('删除收藏「' + (f.name || f.path) + '」？')) return;
+      try {
+        const r = await api('/api/favorites/remove', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({path: f.path})
+        });
+        if (r.ok) {
+          applyRoots({drives: rootsData.drives, favorites: r.data.favorites});
+          renderFavManager();
+          favMsg('已删除');
+        } else {
+          favMsg('删除失败: ' + (r.error || ''), true);
+        }
+      } catch(e) { favMsg('删除失败: ' + e.message, true); }
+    };
+    row.appendChild(name);
+    row.appendChild(path);
+    row.appendChild(save);
+    row.appendChild(del);
+    list.appendChild(row);
+  });
+}
+
+function openFavManager() {
+  renderFavManager();
+  favMsg('当前目录：' + (currentDirPath || '—'));
+  $('favModal').hidden = false;
+}
+
+async function addCurrentFavoriteFromModal() {
+  const path = (currentDirPath || treePath || $('pathInput').value || '').trim();
+  if (!path) { favMsg('请先在文件树里进入一个目录', true); return; }
+  try {
+    const r = await api('/api/favorites/add', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({path: path})
+    });
+    if (r.ok) {
+      applyRoots({drives: rootsData.drives, favorites: r.data.favorites});
+      renderFavManager();
+      favMsg('已收藏：' + path);
+    } else {
+      favMsg('收藏失败: ' + (r.error || ''), true);
+    }
+  } catch(e) { favMsg('收藏失败: ' + e.message, true); }
+}
+
+async function loadRoots() {
+  const r = await api('/api/roots'); if (!r.ok) return;
+  applyRoots(r.data);
+  const favs = r.data.favorites || r.data.shortcuts || [];
+  const start = (favs[0] || {}).path || '';
+  if (start) loadPath(start);
+  else $('tree').innerHTML = '<div class="muted" style="padding:8px">请选择磁盘或先收藏一个目录。</div>';
+}
+
+function setCurrentDir(path) {
+  currentDirPath = path || '';
+  const el = $('curDirText');
+  if (el) { el.textContent = currentDirPath || '—'; el.title = currentDirPath; }
+  if (currentDirPath) $('pathInput').value = currentDirPath;
+}
+
+function parentDir(path) {
+  const p = String(path || '').replace(/\/+$/, '');
+  const i = Math.max(p.lastIndexOf('/'), p.lastIndexOf(String.fromCharCode(92)));
+  return i > 0 ? p.slice(0, i) : p;
+}
+
+async function loadPath(path) {
+  treePath = path;
+  setCurrentDir(path);
+  $('tree').innerHTML = '<div class="muted" style="padding:8px">加载中…</div>';
+  try {
+    const r = await api('/api/tree?path=' + encodeURIComponent(path));
+    if (!r.ok) { $('tree').innerHTML = '<div class="muted" style="padding:8px">打开失败: ' + esc(r.error||'') + '</div>'; return; }
+    $('tree').innerHTML = '';
+    renderEntries($('tree'), r.data.entries || [], 0);
+    if (r.data.truncated) {
+      const n=document.createElement('div'); n.className='muted'; n.style.padding='6px'; n.textContent='（目录过大，仅显示前 2000 项）'; $('tree').appendChild(n);
+    }
+  } catch(e) { $('tree').innerHTML = '<div class="muted" style="padding:8px">连接失败: ' + esc(e.message) + '</div>'; }
+}
+
+function renderEntries(container, entries, depth) {
+  const frag = document.createDocumentFragment();
+  for (const e of entries) {
+    const row = document.createElement('div');
+    const isFile = e.kind === 'file';
+    const locked = isFile && (!e.readable || (!e.editable && !e.pdf && !e.image));
+    row.className = 'tree-row' + (isFile ? ' file' : '') + (locked ? ' locked' : '') + (isFile && e.ext === '.tex' ? ' tex' : '');
+    row.style.paddingLeft = (6 + depth * 13) + 'px';
+    row.title = e.path;
+    row.dataset.path = e.path;
+    const tw = document.createElement('span'); tw.className='tw';
+    const nm = document.createElement('span'); nm.className='nm'; nm.textContent = e.name + (e.kind === 'dir' ? '/' : '');
+    const mt = document.createElement('span'); mt.className='mt'; mt.textContent = e.mtime || '';
+    row.appendChild(tw); row.appendChild(nm); row.appendChild(mt);
+    frag.appendChild(row);
+    if (e.kind === 'dir') {
+      tw.textContent = '▸';
+      const child = document.createElement('div'); child.className='tree-children'; child.hidden = true;
+      frag.appendChild(child);
+      let loaded = false;
+      let reqId = 0;
+      row.onclick = async () => {
+        setCurrentDir(e.path);
+        if (!loaded) {
+          const id = ++reqId;
+          loaded = true; tw.textContent = '▾'; child.hidden = false;
+          child.innerHTML = '<div class="muted" style="padding:4px 8px">加载中…</div>';
+          try {
+            const r = await api('/api/tree?path=' + encodeURIComponent(e.path));
+            if (id !== reqId) return;
+            child.innerHTML = '';
+            if (r.ok) renderEntries(child, r.data.entries || [], depth + 1);
+            else child.innerHTML = '<div class="muted" style="padding:4px 8px">' + esc(r.error||'') + '</div>';
+          } catch(err) { if (id === reqId) child.innerHTML = '<div class="muted" style="padding:4px 8px">' + esc(err.message) + '</div>'; }
+        } else if (child.hidden) {
+          child.hidden = false;
+          tw.textContent = '▾';
+        } else {
+          child.hidden = true;
+          tw.textContent = '▸';
+          child.innerHTML = '';
+          reqId++;
+          loaded = false;
+        }
+      };
+    } else {
+      tw.textContent = e.pdf ? 'PDF' : (e.image ? '图' : (e.readable ? '·' : '×'));
+      row.onclick = () => {
+        setCurrentDir(parentDir(e.path));
+        if (e.pdf && e.readable) { setActiveRow(e.path); activateTab('paper'); showPdf(e.path); }
+        else if (e.image && e.readable) { setActiveRow(e.path); activateTab('paper'); showImage(e.path); }
+        else if (e.ext === '.tex' && e.readable) { openTexTab(e.path); }
+        else if (e.readable) { setActiveRow(e.path); activateTab('paper'); openFile(e.path); }
+        else showUnsupported(e);
+      };
+    }
+  }
+  container.appendChild(frag);
+}
+
+/* ---------------- editor ---------------- */
+function setActiveRow(path) {
+  document.querySelectorAll('.tree-row').forEach(r => r.classList.toggle('active', r.dataset.path === path));
+}
+
+function normPath(p) { return String(p || '').split(String.fromCharCode(92)).join('/').toLowerCase(); }
+
+/* ---------------- tex tabs ---------------- */
+function tabKey(path) { return 'tex:' + normPath(path); }
+function findTexTab(pathOrKey) {
+  const k = String(pathOrKey || '').startsWith('tex:') ? pathOrKey : tabKey(pathOrKey);
+  return texTabs.find(t => t.key === k) || null;
+}
+function activeTexTab() { return texTabs.find(t => t.key === activeKey) || null; }
+
+function pdfViewerUrlFor(pdfPath) {
+  const raw = '/api/pdf?path=' + encodeURIComponent(pdfPath) + '&t=' + Date.now();
+  return '/static/pdfjs/web/viewer.html?file=' + encodeURIComponent(raw) +
+         '&locale=zh-CN&t=' + Date.now() + '#zoom=page-width&pagemode=none';
+}
+
+function downloadHref(href) {
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = '';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+function updateTreeMtime(path, mtime) {
+  if (!mtime) return;
+  document.querySelectorAll('.tree-row').forEach(r => {
+    if (r.dataset.path === path) {
+      const mt = r.querySelector('.mt');
+      if (mt) mt.textContent = mtime;
+    }
+  });
+}
+
+function workspaceSnapshot() {
+  return {
+    active: activeKey.startsWith('term:') ? 'paper' : activeKey,
+    tabs: texTabs.map(t => ({
+      path: t.path,
+      pdf: t.pdfPath || null,
+      buildText: t.buildText || '',
+      buildOk: !!t.buildOk
+    }))
+  };
+}
+
+function scheduleSaveWorkspace() {
+  if (restoringWorkspace) return;
+  clearTimeout(wsTimer);
+  wsTimer = setTimeout(() => { saveWorkspaceNow(); }, 400);
+}
+
+async function saveWorkspaceNow() {
+  if (restoringWorkspace) return;
+  clearTimeout(wsTimer);
+  try {
+    await api('/api/workspace', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(workspaceSnapshot())
+    });
+  } catch(e) {}
+}
+
+function activateTab(key) {
+  if (key !== 'gpu' && key !== 'paper' && !texTabs.some(t => t.key === key) && !termTabs.some(t => t.key === key)) key = 'paper';
+  activeKey = key;
+  document.querySelectorAll('#tabbar .tab').forEach(b => b.classList.toggle('active', b.dataset.key === key));
+  $('gpu').hidden = key !== 'gpu';
+  $('paper').hidden = key !== 'paper';
+  $('texPages').hidden = !key.startsWith('tex:');
+  $('termPages').hidden = !key.startsWith('term:');
+  texTabs.forEach(t => { t.pane.hidden = t.key !== key; });
+  termTabs.forEach(t => { t.pane.hidden = t.key !== key; });
+  const t = activeTexTab();
+  if (t) {
+    setTimeout(() => t.cm.refresh(), 0);
+    setTimeout(() => {
+      try {
+        const rect = t.pane.querySelector('.tex-preview').getBoundingClientRect();
+        t.previewVisible = !t.pane.hidden && rect.top < window.innerHeight + 200 && rect.bottom > -200;
+        if (t.previewVisible && t.pdfPath) ensureTexPreview(t);
+      } catch(e) {}
+    }, 0);
+    if (t.btn) t.btn.scrollIntoView({block: 'nearest', inline: 'nearest'});
+  }
+  const tt = termTabs.find(tab => tab.key === key);
+  if (tt) {
+    clearTimeout(tt.pollTimer);
+    setTimeout(() => { fitTermTab(tt); pollTermTab(tt); }, 0);
+    if (tt.btn) tt.btn.scrollIntoView({block: 'nearest', inline: 'nearest'});
+  }
+  if (key === 'gpu') refreshGpu();
+  if (key === 'paper' && cm) setTimeout(() => cm.refresh(), 0);
+  scheduleSaveWorkspace();
+}
+
+function createTexTabButton(tab) {
+  const btn = document.createElement('div');
+  btn.className = 'tab tex-tab';
+  btn.dataset.key = tab.key;
+  btn.title = tab.path;
+  btn.tabIndex = 0;
+  const nm = document.createElement('span');
+  nm.className = 'tab-name';
+  nm.textContent = tab.name;
+  const x = document.createElement('button');
+  x.className = 'tab-x';
+  x.textContent = '×';
+  x.title = '关闭';
+  x.onclick = (e) => { e.stopPropagation(); closeTexTab(tab); };
+  btn.appendChild(nm); btn.appendChild(x);
+  btn.onclick = () => activateTab(tab.key);
+  btn.onkeydown = (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activateTab(tab.key); }
+  };
+  $('tabbar').appendChild(btn);
+  tab.btn = btn;
+}
+
+function setTexPdfButtons(tab, on) {
+  [tab.el.pdfOpen, tab.el.pdfDownload, tab.el.pdfRefresh, tab.el.pdfSync, tab.el.synctex]
+    .forEach(b => { b.disabled = !on; });
+  if (!on) tab.synctexClickMode = false;
+  if (tab.el.pdfSync) tab.el.pdfSync.classList.toggle('synctex-active', !!on && tab.synctexClickMode);
+}
+
+function updateTexPdfUi(tab) {
+  tab.previewLoadedFor = null;
+  tab.pendingViewState = null;
+  tab.el.pdfFrame.hidden = true;
+  tab.el.pdfFrame.removeAttribute('src');
+  tab.el.pdfEmpty.hidden = false;
+  tab.el.pdfEmpty.textContent = '尚未编译 PDF，点上方“编译”';
+  tab.el.pdfTitle.textContent = tab.name.replace(/\.tex$/i, '.pdf');
+  tab.el.pdfTitle.title = '';
+  setTexPdfButtons(tab, false);
+}
+
+function capturePdfView(tab) {
+  try {
+    const win = tab.el.pdfFrame.contentWindow;
+    const app = win.PDFViewerApplication;
+    if (!app || !app.pdfViewer || !app.pdfDocument) return null;
+    const viewer = app.pdfViewer;
+    const container = viewer.container;
+    if (!container) return null;
+    const page = viewer.currentPageNumber || app.page || 1;
+    let offset = container.scrollTop;
+    const pv = viewer.getPageView(page - 1);
+    if (pv && pv.div) offset = container.scrollTop - pv.div.offsetTop;
+    return {page, offset, scrollTop: container.scrollTop,
+            scale: viewer.currentScaleValue || ''};
+  } catch(e) { return null; }
+}
+
+function applyPdfViewState(tab) {
+  const state = tab.pendingViewState;
+  if (!state || tab.closed) return;
+  const frame = tab.el.pdfFrame;
+  const src = frame.getAttribute('src') || '';
+  if (!src || src === 'about:blank' || src.indexOf('viewer.html') < 0) return;
+  let tries = 0;
+  const tick = () => {
+    if (tab.closed) return;
+    try {
+      const app = frame.contentWindow.PDFViewerApplication;
+      if (app && app.pdfViewer && app.pdfDocument) {
+        const total = app.pdfDocument.numPages || 1;
+        const page = Math.max(1, Math.min(total, state.page || 1));
+        if (state.scale) {
+          try { app.pdfViewer.currentScaleValue = state.scale; } catch(e) {}
+        }
+        try { app.page = page; }
+        catch(e) { try { app.pdfViewer.currentPageNumber = page; } catch(e2) {} }
+        const applyScroll = () => {
+          try {
+            const viewer = app.pdfViewer;
+            const container = viewer.container;
+            const pv = viewer.getPageView(page - 1);
+            if (pv && pv.div && container) {
+              container.scrollTop = Math.max(0, pv.div.offsetTop + (state.offset || 0));
+            } else if (container && state.scrollTop != null) {
+              container.scrollTop = state.scrollTop;
+            }
+          } catch(e) {}
+        };
+        setTimeout(applyScroll, 220);
+        setTimeout(() => {
+          if (tab.pendingViewState === state) {
+            applyScroll();
+            tab.pendingViewState = null;
+          }
+        }, 800);
+        return;
+      }
+    } catch(e) {}
+    if (++tries < 100) setTimeout(tick, 200);
+    else tab.pendingViewState = null;
+  };
+  tick();
+}
+
+function installPdfClickHandler(tab) {
+  try {
+    const frame = tab.el.pdfFrame;
+    const doc = frame.contentDocument;
+    if (!doc || tab.pdfClickDoc === doc) return;
+    tab.pdfClickDoc = doc;
+    doc.addEventListener('click', (e) => {
+      if (!tab.synctexClickMode && !(e.ctrlKey || e.metaKey)) return;
+      const pageDiv = e.target && e.target.closest ? e.target.closest('.page') : null;
+      if (!pageDiv) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const page = parseInt(pageDiv.getAttribute('data-page-number'), 10);
+      const app = frame.contentWindow.PDFViewerApplication;
+      if (!app || !app.pdfViewer || !page) return;
+      const pv = app.pdfViewer.getPageView(page - 1);
+      if (!pv || !pv.viewport) return;
+      const rect = pageDiv.getBoundingClientRect();
+      const xCss = e.clientX - rect.left;
+      const yCss = e.clientY - rect.top;
+      const scale = pv.viewport.scale || 1;
+      let sx = xCss / scale;
+      let sy = yCss / scale;
+      try {
+        const pt = pv.viewport.convertToPdfPoint(xCss, yCss);
+        const pageH = pv.viewport.height / scale;
+        sx = pt[0];
+        sy = pageH - pt[1];
+      } catch(err) {}
+      synctexReverse(tab, page, sx, sy);
+    }, true);
+  } catch(e) {}
+}
+
+function jumpPdfTo(tab, page, x, y) {
+  let tries = 0;
+  const tick = () => {
+    if (tab.closed) return;
+    try {
+      const app = tab.el.pdfFrame.contentWindow.PDFViewerApplication;
+      if (app && app.pdfViewer && app.pdfDocument) {
+        const total = app.pdfDocument.numPages || 1;
+        const p = Math.max(1, Math.min(total, page || 1));
+        let pv = null;
+        try { pv = app.pdfViewer.getPageView(p - 1); } catch(e) {}
+        const scale = (pv && pv.viewport && pv.viewport.scale) || 1;
+        const pageH = (pv && pv.viewport) ? pv.viewport.height / scale : 792;
+        try {
+          app.pdfViewer.scrollPageIntoView({
+            pageNumber: p,
+            destArray: [null, {name: 'XYZ'}, x, Math.max(0, pageH - y), null],
+            ignoreDestinationZoom: true
+          });
+        } catch(e) {
+          try { app.page = p; } catch(e2) {}
+        }
+        setTimeout(() => {
+          try {
+            const viewer = app.pdfViewer;
+            pv = viewer.getPageView(p - 1);
+            const container = viewer.container;
+            if (!pv || !pv.div || !pv.viewport || !container) return;
+            const scale2 = pv.viewport.scale || 1;
+            const pageH2 = pv.viewport.height / scale2;
+            const pt = pv.viewport.convertToViewportPoint(x, pageH2 - y);
+            const vx = pt[0], vy = pt[1];
+            const containerRect = container.getBoundingClientRect();
+            const pageRect = pv.div.getBoundingClientRect();
+            const pageTop = pageRect.top - containerRect.top + container.scrollTop;
+            const pageLeft = pageRect.left - containerRect.left + container.scrollLeft;
+            container.scrollTop = Math.max(0, pageTop + vy -
+              Math.max(80, container.clientHeight * 0.28));
+            container.scrollLeft = Math.max(0, pageLeft + vx -
+              container.clientWidth / 2);
+            const doc = tab.el.pdfFrame.contentDocument;
+            doc.querySelectorAll('.synctex-marker').forEach(el => el.remove());
+            const mark = doc.createElement('div');
+            mark.className = 'synctex-marker';
+            mark.style.cssText = 'position:absolute;left:' + vx + 'px;top:' + vy +
+              'px;width:18px;height:18px;border:2px solid #f59e0b;border-radius:50%;' +
+              'transform:translate(-50%,-50%);pointer-events:none;z-index:20;' +
+              'box-shadow:0 0 10px #f59e0b;';
+            pv.div.appendChild(mark);
+            setTimeout(() => { try { mark.remove(); } catch(e) {} }, 2500);
+          } catch(e) {}
+        }, 300);
+        return;
+      }
+    } catch(e) {}
+    if (++tries < 100) setTimeout(tick, 150);
+    else showTexBuildMsg(tab, 'err', 'PDF 尚未加载，暂时无法跳转');
+  };
+  tick();
+}
+
+async function synctexForward(tab) {
+  if (!tab.pdfPath) {
+    showTexBuildMsg(tab, 'err', '请先编译生成 PDF');
+    return;
+  }
+  const pos = tab.cm.getCursor('from');
+  const line = pos.line + 1;
+  const col = Math.max(1, pos.ch + 1);
+  try {
+    const r = await api('/api/synctex/forward', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({tex: tab.path, pdf: tab.pdfPath, line: line, column: col})
+    });
+    if (!r.ok) {
+      showTexBuildMsg(tab, 'err', 'SyncTeX: ' + (r.error || '跳转失败'));
+      return;
+    }
+    const d = r.data;
+    ensureTexPreview(tab);
+    showTexBuildMsg(tab, 'ok', 'SyncTeX → PDF 第 ' + d.page + ' 页（源行 ' + line + '）');
+    jumpPdfTo(tab, d.page, d.x, d.y);
+    setTimeout(() => {
+      try { tab.pane.querySelector('.tex-preview').scrollIntoView({block: 'start', behavior: 'smooth'}); } catch(e) {}
+    }, 300);
+  } catch(e) {
+    showTexBuildMsg(tab, 'err', 'SyncTeX 跳转失败: ' + e.message);
+  }
+}
+
+async function synctexReverse(tab, page, x, y) {
+  if (!tab.pdfPath) return;
+  try {
+    const r = await api('/api/synctex/reverse', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({pdf: tab.pdfPath, page: page, x: x, y: y})
+    });
+    if (!r.ok) {
+      showTexBuildMsg(tab, 'err', 'SyncTeX: ' + (r.error || '找不到源码'));
+      return;
+    }
+    const d = r.data;
+    let target = findTexTab(d.file);
+    if (!target) {
+      if (!/\.tex$/i.test(d.file)) {
+        showTexBuildMsg(tab, 'err', '对应源码不是 .tex: ' + d.file);
+        return;
+      }
+      target = await openTexTab(d.file);
+    } else {
+      activateTab(target.key);
+    }
+    if (!target) return;
+    const lineIdx = Math.max(0, (d.line || 1) - 1);
+    const ch = Math.max(0, (d.column || 1) - 1);
+    target.cm.setCursor({line: lineIdx, ch: ch});
+    target.cm.scrollIntoView({line: lineIdx, ch: ch}, 120);
+    target.cm.focus();
+    if (target.syncHighlightLine != null) {
+      try { target.cm.removeLineClass(target.syncHighlightLine, 'background', 'synctex-line'); } catch(e) {}
+    }
+    target.syncHighlightLine = lineIdx;
+    target.cm.addLineClass(lineIdx, 'background', 'synctex-line');
+    setTimeout(() => {
+      if (target.syncHighlightLine === lineIdx) {
+        try { target.cm.removeLineClass(lineIdx, 'background', 'synctex-line'); } catch(e) {}
+        target.syncHighlightLine = null;
+      }
+    }, 2500);
+    tab.synctexClickMode = false;
+    if (tab.el.pdfSync) tab.el.pdfSync.classList.remove('synctex-active');
+    showTexBuildMsg(target, 'ok', 'SyncTeX ← PDF: 第 ' + (d.line || 1) + ' 行');
+  } catch(e) {
+    showTexBuildMsg(tab, 'err', 'SyncTeX 反向查找失败: ' + e.message);
+  }
+}
+
+function ensureTexPreview(tab) {
+  if (!tab.pdfPath) return;
+  if (tab.previewLoadedFor === tab.pdfPath) return;
+  tab.el.pdfEmpty.hidden = true;
+  tab.el.pdfFrame.hidden = false;
+  tab.el.pdfFrame.src = pdfViewerUrlFor(tab.pdfPath);
+  tab.previewLoadedFor = tab.pdfPath;
+}
+
+async function prepareTexPreview(tab) {
+  if (!tab.pdfPath) { updateTexPdfUi(tab); return; }
+  const wanted = tab.pdfPath;
+  let ok = false;
+  try {
+    const head = await fetch('/api/pdf?path=' + encodeURIComponent(wanted),
+                             {method: 'HEAD', credentials: 'same-origin'});
+    ok = head.ok;
+  } catch(e) {}
+  if (tab.pdfPath !== wanted) return;
+  if (!ok) {
+    tab.previewLoadedFor = null;
+    tab.pendingViewState = null;
+    tab.el.pdfFrame.hidden = true;
+    tab.el.pdfFrame.removeAttribute('src');
+    tab.el.pdfEmpty.hidden = false;
+    tab.el.pdfEmpty.textContent = 'PDF 暂不可用，请重新编译';
+    setTexPdfButtons(tab, false);
+    return;
+  }
+  tab.el.pdfTitle.textContent = wanted.split(String.fromCharCode(92)).pop().split('/').pop();
+  tab.el.pdfTitle.title = wanted;
+  setTexPdfButtons(tab, true);
+  tab.previewLoadedFor = null;
+  if (tab.key === activeKey && tab.previewVisible) {
+    ensureTexPreview(tab);
+  } else {
+    try { tab.el.pdfFrame.src = 'about:blank'; } catch(e) {}
+    tab.el.pdfFrame.hidden = true;
+    tab.el.pdfEmpty.hidden = false;
+    tab.el.pdfEmpty.textContent = 'PDF 已就绪，滚动到此处时自动加载预览';
+  }
+}
+
+function showTexBuildMsg(tab, cls, text) {
+  tab.el.buildMsg.className = 'tex-buildmsg' + (cls ? ' ' + cls : '');
+  tab.el.buildMsg.textContent = text;
+  tab.el.buildMsg.hidden = false;
+}
+
+function updateTexStatus(tab) {
+  tab.el.mode.textContent = (tab.editable ? '可编辑' : '只读') + (tab.largeText ? ' · 大文件纯文本' : '');
+  tab.el.dirty.textContent = tab.dirty ? '● 未保存' : '';
+  tab.el.lines.textContent = tab.cm.lineCount() + ' 行';
+  tab.el.save.disabled = !tab.editable || tab.saving;
+  if (tab.btn) tab.btn.classList.toggle('dirty', tab.dirty);
+}
+
+function createTexTab(d, saved) {
+  const pane = document.createElement('section');
+  pane.className = 'texpage';
+  pane.hidden = true;
+  pane.innerHTML = `
+    <div class="toolbar">
+      <span class="path tex-path"></span>
+    </div>
+    <div class="tex-editor-host"></div>
+    <div class="toolbar tex-actions">
+      <button class="btn primary tex-save">保存</button>
+      <button class="btn tex-reload">刷新文件</button>
+      <button class="btn tex-build">编译</button>
+      <button class="btn tex-synctex" title="SyncTeX：按选中位置跳到 PDF">→ PDF</button>
+      <button class="btn tex-find">查找</button>
+      <button class="btn tex-replace">替换</button>
+      <button class="btn tex-goto">跳行</button>
+    </div>
+    <div class="statusrow">
+      <span class="tex-save-status">—</span>
+      <span class="tex-mode"></span>
+      <span class="tex-dirty"></span>
+      <span class="tex-lines"></span>
+    </div>
+    <div class="tex-buildmsg" hidden></div>
+    <div class="tex-preview">
+      <div class="pdfbar">
+        <span class="pdfname tex-pdf-title">PDF</span>
+        <button class="btn tex-pdf-open" disabled>新窗口打开</button>
+        <button class="btn primary tex-pdf-download" disabled>下载</button>
+        <button class="btn tex-pdf-refresh" disabled>刷新预览</button>
+        <button class="btn tex-pdf-sync" disabled title="开启后点击 PDF 中的位置跳到 TeX 源码">点击跳源码</button>
+        <span class="tex-sync-hint">Ctrl+点击 PDF 也可跳回</span>
+      </div>
+      <div class="tex-pdf-wrap">
+        <div class="tex-pdf-empty">尚未编译 PDF</div>
+        <iframe class="tex-pdf-frame" title="PDF 预览" hidden></iframe>
+      </div>
+    </div>
+    <div class="tex-buildout buildout" hidden><pre></pre></div>`;
+  $('texPages').appendChild(pane);
+
+  const tab = {
+    path: d.path,
+    key: tabKey(d.path),
+    name: d.path.split(String.fromCharCode(92)).pop().split('/').pop(),
+    pane,
+    dirty: false,
+    editable: !!d.editable,
+    mtime: d.mtime || '',
+    encoding: d.encoding || 'utf-8',
+    saving: false,
+    compiling: false,
+    buildText: '',
+    buildOk: null,
+    pdfPath: null,
+    previewLoadedFor: null,
+    synctexClickMode: false,
+    previewVisible: false,
+    largeText: String(d.content || '').length > LARGE_TEXT_CHARS
+  };
+  tab.el = {
+    path: pane.querySelector('.tex-path'),
+    save: pane.querySelector('.tex-save'),
+    reload: pane.querySelector('.tex-reload'),
+    build: pane.querySelector('.tex-build'),
+    synctex: pane.querySelector('.tex-synctex'),
+    find: pane.querySelector('.tex-find'),
+    replace: pane.querySelector('.tex-replace'),
+    goto: pane.querySelector('.tex-goto'),
+    saveStatus: pane.querySelector('.tex-save-status'),
+    mode: pane.querySelector('.tex-mode'),
+    dirty: pane.querySelector('.tex-dirty'),
+    lines: pane.querySelector('.tex-lines'),
+    buildMsg: pane.querySelector('.tex-buildmsg'),
+    buildOut: pane.querySelector('.tex-buildout'),
+    buildPre: pane.querySelector('.tex-buildout pre'),
+    pdfTitle: pane.querySelector('.tex-pdf-title'),
+    pdfFrame: pane.querySelector('.tex-pdf-frame'),
+    pdfEmpty: pane.querySelector('.tex-pdf-empty'),
+    pdfOpen: pane.querySelector('.tex-pdf-open'),
+    pdfDownload: pane.querySelector('.tex-pdf-download'),
+    pdfRefresh: pane.querySelector('.tex-pdf-refresh'),
+    pdfSync: pane.querySelector('.tex-pdf-sync')
+  };
+  tab.el.path.textContent = d.path;
+  tab.el.path.title = d.path;
+  tab.cm = CodeMirror(pane.querySelector('.tex-editor-host'), {
+    value: d.content,
+    mode: tab.largeText ? 'text/plain' : 'text/x-stex',
+    theme: cmTheme(),
+    lineNumbers: true,
+    matchBrackets: true,
+    lineWrapping: true,
+    indentUnit: 2,
+    tabSize: 2,
+    indentWithTabs: false,
+    viewportMargin: 50,
+    readOnly: !tab.editable,
+    extraKeys: {
+      'Ctrl-F': 'find', 'Cmd-F': 'find',
+      'Ctrl-H': 'replace', 'Cmd-Alt-F': 'replace',
+      'Shift-Ctrl-G': 'findPrev', 'Shift-Cmd-G': 'findPrev',
+      'Shift-Ctrl-H': 'replaceAll',
+      'Ctrl-G': 'jumpToLine', 'Cmd-G': 'jumpToLine'
+    }
+  });
+  tab.cm.on('change', () => {
+    if (tab.suppress) return;
+    tab.dirty = true;
+    updateTexStatus(tab);
+  });
+  tab.el.save.onclick = () => saveTexTab(tab);
+  tab.el.reload.onclick = () => refreshTexTab(tab);
+  tab.el.build.onclick = () => compileTexTab(tab);
+  tab.el.find.onclick = () => tab.cm.execCommand('find');
+  tab.el.replace.onclick = () => tab.cm.execCommand('replace');
+  tab.el.goto.onclick = () => {
+    const raw = prompt('跳到行号');
+    if (!raw) return;
+    const n = parseInt(raw, 10);
+    if (!n) return;
+    tab.cm.setCursor({line: Math.max(0, Math.min(tab.cm.lineCount() - 1, n - 1)), ch: 0});
+    tab.cm.focus();
+  };
+  tab.el.pdfOpen.onclick = () => {
+    if (tab.pdfPath) window.open(pdfViewerUrlFor(tab.pdfPath), '_blank');
+  };
+  tab.el.pdfDownload.onclick = () => {
+    if (tab.pdfPath) downloadHref('/api/pdf?path=' + encodeURIComponent(tab.pdfPath) + '&download=1');
+  };
+  tab.el.pdfRefresh.onclick = () => {
+    tab.pendingViewState = capturePdfView(tab);
+    tab.previewLoadedFor = null;
+    ensureTexPreview(tab);
+  };
+  tab.el.synctex.onclick = () => synctexForward(tab);
+  tab.el.pdfSync.onclick = () => {
+    tab.synctexClickMode = !tab.synctexClickMode;
+    tab.el.pdfSync.classList.toggle('synctex-active', tab.synctexClickMode);
+    showTexBuildMsg(tab, '', tab.synctexClickMode
+      ? '已开启点击跳源码：点击 PDF 中的任意位置'
+      : '');
+  };
+
+  tab.el.pdfFrame.onload = () => { applyPdfViewState(tab); installPdfClickHandler(tab); };
+  tab.el.saveStatus.textContent = '已加载 ' + (d.mtime || '') + ' · ' + tab.encoding;
+  updateTexStatus(tab);
+
+  if (saved) {
+    tab.buildText = typeof saved.buildText === 'string' ? saved.buildText : '';
+    tab.buildOk = !!saved.buildOk;
+    tab.pdfPath = saved.pdf || null;
+    if (tab.buildText) {
+      tab.el.buildOut.hidden = false;
+      tab.el.buildPre.textContent = tab.buildText;
+      showTexBuildMsg(tab, tab.buildOk ? 'ok' : 'err', tab.buildOk ? '✅ 上次编译成功' : '❌ 上次编译失败');
+    }
+    if (tab.pdfPath) {
+      prepareTexPreview(tab);
+    } else {
+      updateTexPdfUi(tab);
+    }
+  } else {
+    updateTexPdfUi(tab);
+  }
+  if (tab.pdfPath) tab.el.build.textContent = '重新编译';
+
+  texTabs.push(tab);
+  createTexTabButton(tab);
+  updateTexStatus(tab);
+  if (window.IntersectionObserver) {
+    tab.previewObserver = new IntersectionObserver(entries => {
+      for (const ent of entries) {
+        tab.previewVisible = ent.isIntersecting;
+        if (ent.isIntersecting && tab.pdfPath) ensureTexPreview(tab);
+      }
+    }, {rootMargin: '200px 0px'});
+    tab.previewObserver.observe(pane.querySelector('.tex-preview'));
+  } else {
+    tab.previewVisible = true;
+  }
+  return tab;
+}
+
+async function openTexTab(path, opts) {
+  opts = opts || {};
+  const existing = findTexTab(path);
+  if (existing) {
+    if (opts.activate !== false) activateTab(existing.key);
+    return existing;
+  }
+  try {
+    const r = await api('/api/file?path=' + encodeURIComponent(path));
+    if (!r.ok) { alert('打开失败: ' + (r.error || '')); return null; }
+    if (String(r.data.content || '').length > HUGE_TEXT_CHARS &&
+        !confirm('tex 文件很大（' + fmtSize(String(r.data.content || '').length) + '），打开可能较慢，继续吗？')) return null;
+    const tab = createTexTab(r.data, opts.restore || null);
+    if (opts.activate !== false) activateTab(tab.key);
+    scheduleSaveWorkspace();
+    return tab;
+  } catch(e) {
+    alert('打开失败: ' + e.message);
+    return null;
+  }
+}
+
+async function saveTexTab(tab) {
+  if (!tab.editable || tab.saving) return;
+  tab.saving = true;
+  tab.el.saveStatus.textContent = '保存中…';
+  updateTexStatus(tab);
+  try {
+    const r = await api('/api/save', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({path: tab.path, content: tab.cm.getValue()})
+    });
+    if (r.ok) {
+      tab.dirty = false;
+      tab.mtime = r.data.mtime || '';
+      const bak = r.data.backup
+        ? String(r.data.backup).split(String.fromCharCode(92)).pop().split('/').pop()
+        : '';
+      tab.el.saveStatus.textContent = '已保存 ' + tab.mtime + (bak ? ' · 备份 ' + bak : '');
+      updateTreeMtime(tab.path, tab.mtime);
+    } else {
+      tab.el.saveStatus.textContent = '保存失败: ' + (r.error || '');
+    }
+  } catch(e) {
+    tab.el.saveStatus.textContent = '保存失败: ' + e.message;
+  } finally {
+    tab.saving = false;
+    updateTexStatus(tab);
+  }
+}
+
+async function refreshTexTab(tab) {
+  if (tab.dirty && !confirm('当前 tex 有未保存修改，刷新会丢弃这些修改，确定？')) return;
+  const pos = tab.cm.getCursor();
+  const scroll = tab.cm.getScrollInfo();
+  try {
+    const r = await api('/api/file?path=' + encodeURIComponent(tab.path));
+    if (!r.ok) { alert('刷新失败: ' + (r.error || '')); return; }
+    const d = r.data;
+    tab.suppress = true;
+    tab.largeText = String(d.content || '').length > LARGE_TEXT_CHARS;
+    tab.cm.setValue(d.content);
+    tab.cm.setOption('mode', tab.largeText ? 'text/plain' : 'text/x-stex');
+    tab.cm.setOption('readOnly', !d.editable);
+    tab.suppress = false;
+    tab.editable = !!d.editable;
+    tab.dirty = false;
+    tab.mtime = d.mtime || '';
+    tab.encoding = d.encoding || 'utf-8';
+    tab.cm.setCursor({line: Math.min(pos.line, Math.max(0, tab.cm.lineCount() - 1)), ch: pos.ch});
+    tab.cm.scrollTo(scroll.left, scroll.top);
+    tab.el.saveStatus.textContent = '已刷新 ' + tab.mtime + ' · ' + tab.encoding;
+    updateTreeMtime(tab.path, tab.mtime);
+    updateTexStatus(tab);
+  } catch(e) {
+    alert('刷新失败: ' + e.message);
+  }
+}
+
+async function compileTexTab(tab) {
+  if (tab.compiling) return;
+  if (tab.dirty) {
+    if (!confirm('当前 tex 有未保存修改，先保存再编译？')) return;
+    await saveTexTab(tab);
+    if (tab.dirty) return;
+  }
+  tab.compiling = true;
+  tab.el.build.disabled = true;
+  if (tab.btn) tab.btn.classList.add('compiling');
+  showTexBuildMsg(tab, '', '编译中…');
+  tab.el.buildOut.hidden = true;
+  try {
+    const r = await api('/api/build', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({path: tab.path})
+    });
+    if (!r.ok) {
+      tab.buildOk = false;
+      tab.buildText = '编译请求失败: ' + (r.error || '');
+      tab.el.buildPre.textContent = tab.buildText;
+      tab.el.buildOut.hidden = false;
+      showTexBuildMsg(tab, 'err', '❌ 编译失败');
+      return;
+    }
+    const d = r.data;
+    let out = (d.ok ? '✅ 编译成功' : '❌ 编译失败') + '\n';
+    if (d.undefined) out += 'undefined 计数: ' + d.undefined + '\n';
+    if (d.errors && d.errors.length) out += '\n错误:\n' + d.errors.join('\n') + '\n';
+    if (d.pdf) out += '\nPDF: ' + d.pdf + '  (' + (d.pdf_mtime || '') + ')';
+    if (d.log) out += '\n日志: ' + d.log;
+    tab.buildText = out;
+    tab.buildOk = !!d.ok;
+    tab.el.buildPre.textContent = out;
+    tab.el.buildOut.hidden = false;
+    showTexBuildMsg(tab, d.ok ? 'ok' : 'err', d.ok ? '✅ 编译成功' : '❌ 编译失败');
+    if (d.ok && d.pdf) {
+      const keepView = capturePdfView(tab);
+      tab.pdfPath = d.pdf;
+      tab.el.build.textContent = '重新编译';
+      tab.pendingViewState = keepView;
+      prepareTexPreview(tab);
+    }
+  } catch(e) {
+    tab.buildOk = false;
+    tab.buildText = '编译失败: ' + e.message;
+    tab.el.buildPre.textContent = tab.buildText;
+    tab.el.buildOut.hidden = false;
+    showTexBuildMsg(tab, 'err', '❌ 编译失败');
+  } finally {
+    tab.compiling = false;
+    tab.el.build.disabled = false;
+    if (tab.btn) tab.btn.classList.remove('compiling');
+    scheduleSaveWorkspace();
+  }
+}
+
+function closeTexTab(tab) {
+  if (tab.dirty && !confirm('该 tex 有未保存修改，关闭会丢弃这些修改，确定？')) return;
+  const idx = texTabs.indexOf(tab);
+  if (idx < 0) return;
+  texTabs.splice(idx, 1);
+  if (tab.previewObserver) tab.previewObserver.disconnect();
+  tab.pane.remove();
+  if (tab.btn) tab.btn.remove();
+  if (activeKey === tab.key) {
+    const next = texTabs[Math.min(idx, texTabs.length - 1)];
+    activateTab(next ? next.key : 'paper');
+  }
+  scheduleSaveWorkspace();
+}
+
+async function restoreWorkspace() {
+  restoringWorkspace = true;
+  let data = null;
+  try {
+    const r = await api('/api/workspace');
+    if (r.ok) data = r.data || {};
+  } catch(e) {}
+  try {
+    if (data) {
+      for (const item of (data.tabs || [])) {
+        await openTexTab(item.path, {activate: false, restore: item});
+      }
+      const wanted = data.active || '';
+      const wantedKey = (wanted === 'gpu' || wanted === 'paper')
+        ? wanted
+        : (wanted ? (String(wanted).startsWith('tex:') ? wanted : tabKey(wanted)) : '');
+      if (wantedKey === 'gpu' || wantedKey === 'paper') activateTab(wantedKey);
+      else if (texTabs.some(t => t.key === wantedKey)) activateTab(wantedKey);
+      else activateTab(texTabs.length ? texTabs[0].key : 'paper');
+    }
+  } finally {
+    restoringWorkspace = false;
+    if (data) scheduleSaveWorkspace();
+  }
+}
+
+/* ---------------- terminals ---------------- */
+async function loadTermShells() {
+  try {
+    const r = await api('/api/term/shells');
+    if (r.ok && Array.isArray(r.data) && r.data.length) {
+      termShells = r.data;
+      termTabs.forEach(tab => populateTermShellSelect(tab));
+    }
+  } catch(e) {}
+}
+
+function populateTermShellSelect(tab) {
+  const sel = tab.el.shell;
+  const current = tab.shell;
+  sel.innerHTML = '';
+  for (const s of termShells) {
+    const o = document.createElement('option');
+    o.value = s.id;
+    o.textContent = s.name;
+    sel.appendChild(o);
+  }
+  if (!termShells.some(s => s.id === current)) tab.shell = (termShells[0] || {id:'cmd'}).id;
+  sel.value = tab.shell;
+  sel.disabled = tab.starting;
+}
+
+function termShellName(id) {
+  const s = termShells.find(x => x.id === id);
+  return s ? s.name : id;
+}
+
+function updateTermTabName(tab) {
+  tab.name = '终端 · ' + termShellName(tab.shell);
+  if (tab.btnName) tab.btnName.textContent = tab.name;
+  if (tab.btn) tab.btn.title = tab.name + ' · ' + tab.key;
+  if (tab.el && tab.el.path) tab.el.path.textContent = tab.name;
+}
+
+function createTermTabButton(tab) {
+  const btn = document.createElement('div');
+  btn.className = 'tab term-tab';
+  btn.dataset.key = tab.key;
+  btn.title = tab.name;
+  btn.tabIndex = 0;
+  const nm = document.createElement('span');
+  nm.className = 'tab-name';
+  nm.textContent = tab.name;
+  const x = document.createElement('button');
+  x.className = 'tab-x';
+  x.textContent = '×';
+  x.title = '关闭终端';
+  x.onclick = (e) => { e.stopPropagation(); closeTermTab(tab); };
+  btn.appendChild(nm); btn.appendChild(x);
+  btn.onclick = () => activateTab(tab.key);
+  btn.onkeydown = (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activateTab(tab.key); }
+  };
+  $('tabbar').appendChild(btn);
+  tab.btn = btn;
+  tab.btnName = nm;
+}
+
+function fitTermTab(tab) {
+  if (!tab || !tab.term || tab.pane.hidden) return;
+  try {
+    if (tab.fit) tab.fit.fit();
+  } catch(e) {}
+  if (tab.sessionId) {
+    api('/api/term/resize', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({id: tab.sessionId, cols: tab.term.cols, rows: tab.term.rows})
+    }).catch(() => {});
+  }
+}
+
+async function stopTermSession(tab) {
+  const sid = tab.sessionId;
+  tab.sessionId = null;
+  if (!sid) return;
+  try {
+    await api('/api/term/stop', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({id: sid})
+    });
+  } catch(e) {}
+}
+
+async function startTermSession(tab, shell) {
+  if (tab.starting || tab.closed) return;
+  tab.starting = true;
+  tab.el.shell.disabled = true;
+  await stopTermSession(tab);
+  tab.shell = shell;
+  tab.offset = 0;
+  tab.term.reset();
+  tab.term.clear();
+  updateTermTabName(tab);
+  populateTermShellSelect(tab);
+  tab.el.status.textContent = '启动中…';
+  tab.el.input.disabled = true;
+  tab.el.send.disabled = true;
+  tab.el.interrupt.disabled = true;
+  try {
+    const r = await api('/api/term/start', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({shell: shell})
+    });
+    if (!r.ok) throw new Error(r.error || '启动失败');
+    if (tab.closed) {
+      await api('/api/term/stop', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({id: r.data.id})
+      });
+      return;
+    }
+    tab.sessionId = r.data.id;
+    tab.shell = r.data.shell || shell;
+    tab.el.status.textContent = '运行中 · ' + r.data.name + ' · ' + (r.data.cwd || '');
+    tab.el.input.disabled = false;
+    tab.el.send.disabled = false;
+    tab.el.interrupt.disabled = false;
+    updateTermTabName(tab);
+    populateTermShellSelect(tab);
+    fitTermTab(tab);
+    if (tab.key === activeKey) tab.el.input.focus();
+    pollTermTab(tab);
+  } catch(e) {
+    tab.term.writeln('\r\n\x1b[31m启动失败: ' + e.message + '\x1b[0m');
+    tab.el.status.textContent = '启动失败: ' + e.message;
+  } finally {
+    tab.starting = false;
+    tab.el.shell.disabled = false;
+    populateTermShellSelect(tab);
+  }
+}
+
+function pollTermTab(tab) {
+  if (tab.closed || !tab.sessionId || tab.polling) return;
+  clearTimeout(tab.pollTimer);
+  if (tab.key !== activeKey) {
+    tab.pollTimer = setTimeout(() => pollTermTab(tab), 800);
+    return;
+  }
+  const sid = tab.sessionId;
+  tab.polling = true;
+  api('/api/term/output?id=' + encodeURIComponent(sid) + '&offset=' + tab.offset)
+    .then(r => {
+      if (tab.closed || tab.sessionId !== sid) return;
+      if (!r.ok) throw new Error(r.error || '会话已结束');
+      if (r.data.output) tab.term.write(r.data.output);
+      tab.offset = r.data.offset;
+      if (!r.data.alive) {
+        tab.term.write('\r\n\x1b[31m[进程已退出]\x1b[0m\r\n');
+        tab.el.status.textContent = '进程已退出，可点“重启”';
+        tab.sessionId = null;
+        tab.el.input.disabled = true;
+        tab.el.send.disabled = true;
+        tab.el.interrupt.disabled = true;
+      }
+    })
+    .catch(e => {
+      if (tab.closed) return;
+      tab.el.status.textContent = '终端断开: ' + e.message;
+      tab.sessionId = null;
+      tab.el.input.disabled = true;
+      tab.el.send.disabled = true;
+      tab.el.interrupt.disabled = true;
+    })
+    .finally(() => {
+      tab.polling = false;
+      if (!tab.closed && tab.sessionId) {
+        tab.pollTimer = setTimeout(() => pollTermTab(tab), 350);
+      }
+    });
+}
+
+async function sendTermCommand(tab) {
+  if (!tab.sessionId) return;
+  const cmd = tab.el.input.value;
+  if (!cmd.trim()) return;
+  tab.el.input.value = '';
+  tab.el.input.focus();
+  try {
+    const r = await api('/api/term/input', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({id: tab.sessionId, data: cmd + '\r\n'})
+    });
+    if (!r.ok) throw new Error(r.error || '发送失败');
+    pollTermTab(tab);
+  } catch(e) {
+    tab.el.status.textContent = '命令发送失败: ' + e.message;
+  }
+}
+
+async function interruptTerm(tab) {
+  if (!tab.sessionId) return;
+  try {
+    await api('/api/term/input', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({id: tab.sessionId, data: String.fromCharCode(3)})
+    });
+    pollTermTab(tab);
+  } catch(e) {}
+}
+
+function openTermTab(shell) {
+  if (!window.Terminal) {
+    alert('终端组件未加载，请刷新页面或检查 /static/xterm/');
+    return null;
+  }
+  let last = null;
+  try { last = localStorage.getItem('h5_term_shell'); } catch(e) {}
+  shell = shell || last || 'cmd';
+  if (!termShells.some(s => s.id === shell)) shell = termShells[0] ? termShells[0].id : 'cmd';
+  const key = 'term:' + (++termSeq);
+  const pane = document.createElement('section');
+  pane.className = 'termpage';
+  pane.hidden = true;
+  pane.innerHTML = `
+    <div class="toolbar">
+      <span class="path term-path">终端</span>
+      <select class="term-shell"></select>
+      <button class="btn term-restart">重启</button>
+      <button class="btn term-interrupt" disabled>中断</button>
+      <button class="btn term-clear">清屏</button>
+    </div>
+    <div class="term-output"></div>
+    <div class="term-inputbar">
+      <span class="term-prompt">&gt;</span>
+      <input class="term-input" placeholder="输入命令后回车，输出会实时刷新" autocomplete="off" spellcheck="false" disabled>
+      <button class="btn term-send" disabled>执行</button>
+    </div>
+    <div class="term-status">启动中…</div>
+    <div class="pdfhint">终端运行在服务器当前用户目录；shell 列表按系统自动检测，可切换 CMD / PowerShell / Bash。终端页签不跨服务器重启恢复。</div>`;
+  $('termPages').appendChild(pane);
+
+  const tab = {
+    key: key,
+    shell: shell,
+    name: '终端 · ' + termShellName(shell),
+    pane: pane,
+    sessionId: null,
+    offset: 0,
+    polling: false,
+    starting: false,
+    closed: false,
+    pollTimer: null,
+    term: null,
+    fit: null
+  };
+  tab.el = {
+    path: pane.querySelector('.term-path'),
+    shell: pane.querySelector('.term-shell'),
+    restart: pane.querySelector('.term-restart'),
+    interrupt: pane.querySelector('.term-interrupt'),
+    clear: pane.querySelector('.term-clear'),
+    output: pane.querySelector('.term-output'),
+    input: pane.querySelector('.term-input'),
+    send: pane.querySelector('.term-send'),
+    status: pane.querySelector('.term-status')
+  };
+  populateTermShellSelect(tab);
+  tab.term = new Terminal({
+    convertEol: true,
+    disableStdin: true,
+    cursorBlink: false,
+    fontSize: 13,
+    fontFamily: 'ui-monospace, SFMono-Regular, Consolas, Menlo, monospace',
+    scrollback: 5000,
+    theme: {
+      background: '#050914',
+      foreground: '#dbe7ff',
+      cursor: '#60a5fa',
+      selectionBackground: '#26406b',
+      black: '#0b1020', red: '#ef4444', green: '#22c55e', yellow: '#f59e0b',
+      blue: '#60a5fa', magenta: '#c084fc', cyan: '#22d3ee', white: '#e6edf7'
+    }
+  });
+  if (window.FitAddon && FitAddon.FitAddon) {
+    tab.fit = new FitAddon.FitAddon();
+    tab.term.loadAddon(tab.fit);
+  }
+  tab.term.open(tab.el.output);
+  tab.term.writeln('\x1b[2m正在启动终端…\x1b[0m');
+
+  tab.el.shell.onchange = () => {
+    const sh = tab.el.shell.value;
+    try { localStorage.setItem('h5_term_shell', sh); } catch(e) {}
+    startTermSession(tab, sh);
+  };
+  tab.el.restart.onclick = () => startTermSession(tab, tab.shell);
+  tab.el.interrupt.onclick = () => interruptTerm(tab);
+  tab.el.clear.onclick = () => { tab.term.clear(); };
+  tab.el.send.onclick = () => sendTermCommand(tab);
+  tab.el.input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); sendTermCommand(tab); }
+  });
+
+  updateTermTabName(tab);
+  termTabs.push(tab);
+  createTermTabButton(tab);
+  activateTab(tab.key);
+  startTermSession(tab, shell);
+  return tab;
+}
+
+function closeTermTab(tab) {
+  if (tab.closed) return;
+  tab.closed = true;
+  clearTimeout(tab.pollTimer);
+  stopTermSession(tab);
+  const idx = termTabs.indexOf(tab);
+  if (idx >= 0) termTabs.splice(idx, 1);
+  tab.pane.remove();
+  if (tab.btn) tab.btn.remove();
+  try { tab.term.dispose(); } catch(e) {}
+  if (activeKey === tab.key) {
+    const next = termTabs[Math.min(idx, termTabs.length - 1)];
+    if (next) activateTab(next.key);
+    else if (texTabs.length) activateTab(texTabs[texTabs.length - 1].key);
+    else activateTab('paper');
+  }
+}
+
+window.addEventListener('resize', () => {
+  const tab = termTabs.find(t => t.key === activeKey);
+  if (tab) fitTermTab(tab);
+});
+
+function isMarkdownPath(path) {
+  return /\.(md|markdown)$/i.test(String(path || ''));
+}
+
+function resolveMdAsset(mdPath, src) {
+  let s = String(src || '').trim();
+  if (!s) return '';
+  if (/^file:\/\/\//i.test(s)) s = s.replace(/^file:\/\/\//i, '');
+  try { s = decodeURIComponent(s); } catch(e) {}
+  s = s.split('#')[0].split('?')[0];
+  if (/^(?:https?:|data:|\/\/)/i.test(s)) return s;
+  if (/^[A-Za-z]:[\\/]/.test(s) || s.startsWith('\\\\')) return s;
+  const md = String(mdPath || '');
+  const drive = (md.match(/^[A-Za-z]:/) || [''])[0];
+  if (s.startsWith('/')) return drive ? drive + s : s;
+  const base = md.replace(/[\\/][^\\/]*$/, '');
+  const seg = (base.replace(/\\/g, '/') + '/' + s.replace(/\\/g, '/')).split('/');
+  const out = [];
+  for (const part of seg) {
+    if (!part || part === '.') continue;
+    if (part === '..') out.pop();
+    else out.push(part);
+  }
+  return out.join('/');
+}
+
+function protectMdMath(src, store) {
+  const token = (text) => {
+    const i = store.length;
+    store.push(text);
+    return 'MDMATHTOKEN' + i + 'END';
+  };
+  const protect = (text) => {
+    text = text.replace(/\$\$([\s\S]+?)\$\$/g, m => token(m));
+    text = text.replace(/\\\[([\s\S]+?)\\\]/g, m => token(m));
+    text = text.replace(/\\\(([\s\S]+?)\\\)/g, m => token(m));
+    text = text.replace(/\$(?!\$)([^$\n]+?)\$(?!\$)/g, m => token(m));
+    return text;
+  };
+  const parts = String(src || '').split(/(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`)/);
+  return parts.map((part, i) => (i % 2 ? part : protect(part))).join('');
+}
+
+function renderMdPreview(path, content) {
+  const box = $('mdPreview');
+  if (!window.marked || !marked.parse) {
+    box.textContent = 'Markdown 渲染组件未加载，请刷新页面。';
+    return;
+  }
+  const math = [];
+  const protectedMd = protectMdMath(content, math);
+  let html = '';
+  try {
+    html = marked.parse(protectedMd, {gfm: true, breaks: true});
+  } catch(e) {
+    box.textContent = 'Markdown 解析失败: ' + e.message;
+    return;
+  }
+  if (window.DOMPurify) {
+    html = DOMPurify.sanitize(html, {USE_PROFILES: {html: true}});
+  }
+  box.innerHTML = html;
+
+  const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, null, false);
+  const nodes = [];
+  while (walker.nextNode()) {
+    if (walker.currentNode.nodeValue.indexOf('MDMATHTOKEN') >= 0) nodes.push(walker.currentNode);
+  }
+  nodes.forEach(node => {
+    node.nodeValue = node.nodeValue.replace(/MDMATHTOKEN(\d+)END/g, (m, i) => math[Number(i)] || '');
+  });
+
+  box.querySelectorAll('img').forEach(img => {
+    const raw = img.getAttribute('src') || '';
+    if (!raw || /^(?:https?:|data:|\/\/|\/static\/|\/api\/)/i.test(raw)) return;
+    const abs = resolveMdAsset(path, raw);
+    if (abs) {
+      img.src = '/api/image?path=' + encodeURIComponent(abs);
+      img.loading = 'lazy';
+    }
+  });
+  box.querySelectorAll('a').forEach(a => {
+    const href = a.getAttribute('href') || '';
+    if (/^https?:/i.test(href)) {
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+    }
+  });
+
+  if (window.renderMathInElement) {
+    try {
+      renderMathInElement(box, {
+        delimiters: [
+          {left: '$$', right: '$$', display: true},
+          {left: '\\[', right: '\\]', display: true},
+          {left: '\\(', right: '\\)', display: false},
+          {left: '$', right: '$', display: false}
+        ],
+        throwOnError: false,
+        ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+      });
+    } catch(e) {}
+  }
+}
+
+function syncMdViewBtn() {
+  const md = isMarkdownPath(currentPath);
+  $('mdSwitch').hidden = !md;
+  $('mdSwitch').querySelectorAll('.md-switch-btn').forEach(b => {
+    b.classList.toggle('active', (b.dataset.mdMode === 'preview') === !!mdPreviewActive);
+  });
+  ['saveBtn', 'findBtn', 'replaceBtn', 'gotoBtn'].forEach(id => {
+    $(id).hidden = !!mdPreviewActive;
+  });
+  if (!mdPreviewActive) $('saveBtn').disabled = !currentEditable;
+}
+
+function showMdPreview() {
+  if (!isMarkdownPath(currentPath)) return;
+  const content = editorValue();
+  if (content.length > HUGE_TEXT_CHARS &&
+      !confirm('Markdown 文件非常大，渲染可能明显卡顿，仍要预览吗？')) return;
+  if (content.length > LARGE_TEXT_CHARS &&
+      !confirm('Markdown 文件较大，渲染可能需要几秒，继续吗？')) return;
+  mdPreviewActive = true;
+  $('pdfPanel').hidden = true;
+  $('imagePanel').hidden = true;
+  $('mdPanel').hidden = false;
+  $('editorPane').hidden = true;
+  const seq = ++mdRenderSeq;
+  $('mdPreview').textContent = '正在渲染 Markdown…';
+  syncMdViewBtn();
+  $('mdPanel').scrollTop = 0;
+  setTimeout(() => {
+    if (seq === mdRenderSeq && mdPreviewActive) renderMdPreview(currentPath, content);
+  }, 20);
+}
+
+function showMdEditor() {
+  mdPreviewActive = false;
+  mdRenderSeq++;
+  $('mdPanel').hidden = true;
+  $('pdfPanel').hidden = true;
+  $('imagePanel').hidden = true;
+  $('editorPane').hidden = false;
+  syncMdViewBtn();
+  if (cm) setTimeout(() => cm.refresh(), 0);
+}
+
+function restoreFileView() {
+  if (mdPreviewActive && isMarkdownPath(currentPath)) {
+    $('editorPane').hidden = true;
+    $('mdPanel').hidden = false;
+    $('pdfPanel').hidden = true;
+    $('imagePanel').hidden = true;
+    syncMdViewBtn();
+  } else {
+    mdPreviewActive = false;
+    $('mdPanel').hidden = true;
+    $('editorPane').hidden = false;
+    syncMdViewBtn();
+    if (cm) setTimeout(() => cm.refresh(), 0);
+  }
+}
+
+async function openFile(path) {
+  if (/\.tex$/i.test(path)) { openTexTab(path); return; }
+  if (dirty && !confirm('有未保存修改，确定切换？')) return;
+  mdRenderSeq++;
+  try {
+    const r = await api('/api/file?path=' + encodeURIComponent(path));
+    if (!r.ok) { alert('打开失败: ' + (r.error||'')); return; }
+    const d = r.data;
+    const contentLen = String(d.content || '').length;
+    const bigText = contentLen > LARGE_TEXT_CHARS;
+    if (contentLen > HUGE_TEXT_CHARS &&
+        !confirm('文件很大（' + fmtSize(contentLen) + '），打开可能仍然较慢，继续吗？')) return;
+    hidePdf();
+    hideImage();
+    hideFileMsg();
+    currentPath = d.path; currentEditable = !!d.editable; dirty = false;
+    setEditorValue(d.content, currentEditable, path);
+    $('currentPath').textContent = d.path;
+    $('saveStatus').textContent = '已加载 ' + (d.mtime||'') + ' · ' + d.encoding;
+    $('modeInfo').textContent = (currentEditable ? '可编辑' : '只读') + (bigText ? ' · 大文件纯文本' : '');
+    $('dirtyFlag').textContent = '';
+    $('saveBtn').disabled = !currentEditable;
+    $('reloadBtn').disabled = false;
+    setActiveRow(path);
+    updateLines();
+    if (isMarkdownPath(d.path) && !bigText) {
+      showMdPreview();
+    } else {
+      mdPreviewActive = false;
+      $('mdPanel').hidden = true;
+      $('editorPane').hidden = false;
+      syncMdViewBtn();
+    }
+    if (bigText) {
+      $('fileMsg').hidden = false;
+      $('fileMsg').textContent = '文件较大（' + fmtSize(contentLen) +
+        (isMarkdownPath(d.path) ? '），已使用纯文本模式；Markdown 预览需手动点击“预览”（可能较慢）。'
+                                : '），已关闭语法高亮以提升打开速度。');
+    }
+    window.scrollTo({top: 0, behavior:'smooth'});
+  } catch(e) { alert('打开失败: ' + e.message); }
+}
+
+async function refreshFile() {
+  if (!currentPath) return;
+  if (dirty && !confirm('当前文件有未保存修改，刷新会丢弃这些修改，确定？')) return;
+  const path = currentPath;
+  const pos = cm ? cm.getCursor() : null;
+  const scroll = cm ? cm.getScrollInfo() : null;
+  const mdScroll = mdPreviewActive ? $('mdPanel').scrollTop : 0;
+  try {
+    const r = await api('/api/file?path=' + encodeURIComponent(path));
+    if (!r.ok) { alert('刷新失败: ' + (r.error||'')); return; }
+    const d = r.data;
+    hidePdf();
+    hideImage();
+    hideFileMsg();
+    currentPath = d.path; currentEditable = !!d.editable; dirty = false;
+    setEditorValue(d.content, currentEditable, path);
+    if (cm && pos) {
+      cm.setCursor({line: Math.min(pos.line, Math.max(0, cm.lineCount() - 1)), ch: pos.ch});
+      if (scroll) cm.scrollTo(scroll.left, scroll.top);
+    }
+    $('currentPath').textContent = d.path;
+    const bigText = String(d.content || '').length > LARGE_TEXT_CHARS;
+    $('saveStatus').textContent = '已刷新 ' + (d.mtime||'') + ' · ' + d.encoding;
+    $('modeInfo').textContent = (currentEditable ? '可编辑' : '只读') + (bigText ? ' · 大文件纯文本' : '');
+    $('dirtyFlag').textContent = '';
+    $('saveBtn').disabled = !currentEditable;
+    $('reloadBtn').disabled = false;
+    setActiveRow(path);
+    updateLines();
+    if (isMarkdownPath(d.path) && !bigText) {
+      if (mdPreviewActive) {
+        showMdPreview();
+        $('mdPanel').scrollTop = mdScroll;
+      } else {
+        $('mdPanel').hidden = true;
+        $('editorPane').hidden = false;
+        syncMdViewBtn();
+      }
+    } else {
+      mdPreviewActive = false;
+      $('mdPanel').hidden = true;
+      $('editorPane').hidden = false;
+      syncMdViewBtn();
+      if (bigText) {
+        $('fileMsg').hidden = false;
+        $('fileMsg').textContent = '文件较大（' + fmtSize(String(d.content || '').length) + '），已使用纯文本模式。';
+      }
+    }
+  } catch(e) { alert('刷新失败: ' + e.message); }
+}
+
+function markDirty() {
+  if (suppressChange) return;
+  dirty = true; $('dirtyFlag').textContent = '● 未保存'; updateLines();
+}
+function updateLines() {
+  const n = cm ? cm.lineCount() : ($('editor').value ? $('editor').value.split('\n').length : 0);
+  $('lineInfo').textContent = n + ' 行';
+}
+
+async function saveFile() {
+  if (!currentPath || !currentEditable) return;
+  $('saveBtn').disabled = true;
+  try {
+    const r = await api('/api/save', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({path: currentPath, content: editorValue()}) });
+    if (r.ok) {
+      dirty = false; $('dirtyFlag').textContent = '';
+      $('saveStatus').textContent = '已保存 ' + (r.data.mtime||'') + (r.data.backup ? ' · 备份 ' + r.data.backup.split(/[\\/]/).pop() : '');
+      const mrow = document.querySelector('.tree-row.active .mt');
+      if (mrow && r.data.mtime) mrow.textContent = r.data.mtime;
+    } else { $('saveStatus').textContent = '保存失败: ' + (r.error||''); }
+  } catch(e) { $('saveStatus').textContent = '保存失败: ' + e.message; }
+  finally { $('saveBtn').disabled = !currentEditable; }
+}
+
+function pdfUrl(path, download) {
+  let u = path ? '/api/pdf?path=' + encodeURIComponent(path) : '/api/pdf';
+  if (download) u += (u.includes('?') ? '&' : '?') + 'download=1';
+  return u;
+}
+
+function downloadPdf(path) {
+  const a = document.createElement('a');
+  a.href = pdfUrl(path, true);
+  a.download = '';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+async function showPdf(path) {
+  const url = pdfUrl(path, false);
+  try {
+    const head = await fetch(url, {method:'HEAD', credentials:'same-origin'});
+    if (!head.ok) {
+      alert('PDF 不存在，请先编译: ' + (path || '默认论文 PDF'));
+      return;
+    }
+    hideImage();
+    $('mdPanel').hidden = true;
+    hideFileMsg();
+    const live = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
+    const viewerUrl = '/static/pdfjs/web/viewer.html?file=' + encodeURIComponent(live) + '&locale=zh-CN&t=' + Date.now();
+    $('pdfTitle').textContent = path ? path.split(String.fromCharCode(92)).pop().split('/').pop() : '论文 PDF';
+    $('pdfTitle').title = path || '论文 PDF';
+    $('pdfOpen').onclick = () => window.open(viewerUrl, '_blank');
+    $('pdfDownload').onclick = () => downloadPdf(path);
+    $('pdfFrame').src = viewerUrl + '#zoom=page-width&pagemode=none';
+    $('pdfPanel').hidden = false;
+    $('editorPane').hidden = true;
+    if (cm) cm.refresh();
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  } catch(e) {
+    alert('PDF 加载失败: ' + e.message);
+  }
+}
+
+function hidePdf() {
+  if ($('pdfPanel').hidden) return;
+  $('pdfPanel').hidden = true;
+  restoreFileView();
+}
+
+function imageUrl(path, download) {
+  let u = '/api/image?path=' + encodeURIComponent(path);
+  if (download) u += '&download=1';
+  return u;
+}
+
+function downloadImage(path) {
+  const a = document.createElement('a');
+  a.href = imageUrl(path, true);
+  a.download = '';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+async function showImage(path) {
+  const url = imageUrl(path, false);
+  try {
+    const head = await fetch(url, {method:'HEAD', credentials:'same-origin'});
+    if (!head.ok) { alert('图片不存在或过大: ' + path); return; }
+    const imgSize = Number(head.headers.get('Content-Length') || 0);
+    if (imgSize > 25 * 1024 * 1024 &&
+        !confirm('图片较大（' + fmtSize(imgSize) + '），预览可能卡顿，仍要打开吗？')) return;
+    hideFileMsg();
+    $('pdfPanel').hidden = true;
+    $('mdPanel').hidden = true;
+    $('editorPane').hidden = true;
+    $('imagePanel').hidden = false;
+    $('imageTitle').textContent = path.split(String.fromCharCode(92)).pop().split('/').pop();
+    $('imageTitle').title = path;
+    $('imageOpen').onclick = () => window.open(url, '_blank');
+    $('imageDownload').onclick = () => downloadImage(path);
+    $('imageInfo').textContent = '加载中…';
+    $('imagePreview').onload = () => {
+      $('imageInfo').textContent = $('imagePreview').naturalWidth + ' × ' + $('imagePreview').naturalHeight + ' px · 可点“新窗口打开”查看原图';
+    };
+    $('imagePreview').onerror = () => { $('imageInfo').textContent = '图片加载失败'; };
+    $('imagePreview').decoding = 'async';
+    $('imagePreview').src = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
+    if (cm) cm.refresh();
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  } catch(e) {
+    alert('图片加载失败: ' + e.message);
+  }
+}
+
+function hideImage() {
+  if ($('imagePanel').hidden) return;
+  $('imagePanel').hidden = true;
+  $('imagePreview').removeAttribute('src');
+  $('imageInfo').textContent = '';
+  restoreFileView();
+}
+
+function hideFileMsg() { $('fileMsg').hidden = true; }
+function showUnsupported(e) {
+  const why = e.reason === 'too_large' ? '文件过大' : '不支持该文件类型';
+  $('fileMsg').hidden = false;
+  $('fileMsg').textContent = '不支持打开该文件：' + e.name + '（' + why + '）';
+}
+
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    e.preventDefault();
+    const tab = activeTexTab();
+    if (tab) saveTexTab(tab);
+    else if (activeKey === 'paper' && !mdPreviewActive) saveFile();
+  }
+});
+$('saveBtn').onclick = saveFile;
+$('reloadBtn').onclick = refreshFile;
+document.querySelectorAll('#mdSwitch .md-switch-btn').forEach(b => {
+  b.onclick = () => {
+    if (!isMarkdownPath(currentPath)) return;
+    if (b.dataset.mdMode === 'preview') showMdPreview();
+    else showMdEditor();
+  };
+});
+$('findBtn').onclick = () => { if (cm) cm.execCommand('find'); };
+$('replaceBtn').onclick = () => { if (cm) cm.execCommand('replace'); };
+$('gotoBtn').onclick = gotoLinePrompt;
+$('pdfClose').onclick = hidePdf;
+$('imageClose').onclick = hideImage;
+$('termBtn').onclick = () => openTermTab();
+$('goBtn').onclick = () => { const p = $('pathInput').value.trim(); if (p) loadPath(p); };
+$('pathInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('goBtn').click(); } });
+$('refreshBtn').onclick = () => loadPath(treePath);
+window.addEventListener('beforeunload', e => { if (dirty || texTabs.some(t => t.dirty)) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('pagehide', () => {
+  termTabs.forEach(tab => {
+    if (!tab.sessionId) return;
+    try {
+      navigator.sendBeacon('/api/term/stop', new Blob([JSON.stringify({id: tab.sessionId})], {type: 'application/json'}));
+    } catch(e) {}
+  });
+});
+
+const themeBtn = $('themeBtn');
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('h5_theme', t); } catch(e) {}
+  themeBtn.textContent = t === 'light' ? '☾ 夜间' : '☀ 日间';
+  const theme = t === 'light' ? 'eclipse' : 'darcula';
+  if (cm) { cm.setOption('theme', theme); cm.refresh(); }
+  texTabs.forEach(tab => { tab.cm.setOption('theme', theme); tab.cm.refresh(); });
+}
+applyTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+themeBtn.onclick = () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+
+$('favBtn').onclick = async () => {
+  const path = (currentDirPath || treePath || $('pathInput').value || '').trim();
+  if (!path) return;
+  try {
+    const r = await api('/api/favorites/add', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({path})});
+    if (r.ok) applyRoots({drives: rootsData.drives, favorites: r.data.favorites});
+    else alert('收藏失败: ' + (r.error||''));
+  } catch(e) { alert('收藏失败: ' + e.message); }
+};
+$('favManageBtn').onclick = openFavManager;
+$('favModalClose').onclick = closeFavManager;
+$('favModalDone').onclick = closeFavManager;
+$('favAddCurrentBtn').onclick = addCurrentFavoriteFromModal;
+$('favModal').addEventListener('click', e => { if (e.target === $('favModal')) closeFavManager(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('favModal').hidden) closeFavManager(); });
+
+setInterval(clock, 1000); clock();
+setInterval(() => { if (!$('gpu').hidden) refreshGpu(); }, 2000);
+refreshGpu();
+loadTermShells();
+loadRoots().catch(e => { $('tree').innerHTML = '<div class="muted" style="padding:8px">' + esc(e.message) + '</div>'; });
+restoreWorkspace().catch(() => {});
+</script>
+</body>
+</html>
